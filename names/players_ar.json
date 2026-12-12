@@ -233570,7 +233570,7 @@
   "checked": "2026-11-29"
  },
  "1446602": {
-  "latin": "Tekcham Abhishek Singh",
+  "latin": "Abhishek Singh",
   "ar": "تيكشام أبهيشيك سينغ",
   "source": "generated",
   "qid": "Q133891390",
@@ -434057,6 +434057,13 @@
   "qid": null,
   "checked": "2026-11-23"
  },
+ "2146854": {
+  "latin": "Alex Bolovan",
+  "ar": "أليكس بولوفان",
+  "source": "generated",
+  "qid": null,
+  "checked": "2026-12-13"
+ },
  "2146855": {
   "latin": "Decanio McKain",
   "ar": "ديكانيو ماكين",
@@ -443917,6 +443924,13 @@
   "source": "generated",
   "qid": null,
   "checked": "2026-11-23"
+ },
+ "2331703": {
+  "latin": "Lukás Zdražil",
+  "ar": "لوكاش زدراشيل",
+  "source": "generated",
+  "qid": null,
+  "checked": "2026-12-13"
  },
  "2331704": {
   "latin": "Vítězslav Klimeš",
