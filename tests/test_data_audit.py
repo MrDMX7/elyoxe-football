@@ -202,3 +202,18 @@ def test_card_and_goal_signatures_sort_with_a_missing_minute_or_player():
     assert AU._card_sig(list(reversed(evs))) == sig                      # the order the events came in never matters
     gs = AU._goal_sig([{"type": goal, "minute": None, "player": {"id": 1}}, {"type": goal, "minute": 5, "player": None, "assist": {"id": 2}}])
     assert [x[1] for x in gs] == [5, None]
+
+
+def test_matches_stage_stops_asking_a_fotmob_that_refuses(monkeypatch):
+    from sources.http import FetchError
+    asked = []
+
+    class Http:
+        def get_json(self, url, min_ttl=0):
+            asked.append(url)
+            raise FetchError(url, "HTTP 401", 401)
+    monkeypatch.setattr(DM, "fm", lambda: type("F", (), {"http": Http()})())
+    monkeypatch.setattr(DM, "REFUSED", [0])
+    monkeypatch.setattr(DM.time, "sleep", lambda s: None)
+    assert [DM.raw_detail(i) for i in range(50)] == [None] * 50
+    assert len(asked) == DM.REFUSED_STOP and DM.refusing()

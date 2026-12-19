@@ -159,6 +159,14 @@ def fotmob_map(teams, countries):
     wi = jget("https://tifo.elyoxe.com/v1/world/index.json").get("clubs") or []
     st = jget("https://tifo.elyoxe.com/v1/teams.json").get("teams") or {}
     al = jget("https://www.fotmob.com/api/data/allLeagues")
+    if not al.get("countries"):
+        # no FotMob countries, no country for a club: 66 pairs instead of 1,696 (FotMob refused every request from
+        # 2026-12-01), and the poller runs the site from 365Scores through this map. The published map stays
+        old = jget("https://tifo.elyoxe.com/v1/s365/fmmap.json").get("map") or {}
+        if not old:
+            raise SystemExit("fotmob map: neither FotMob's countries nor the published map could be read")
+        print(f"fotmob map: FotMob's countries unread, the published map of {len(old)} pairs stays")
+        return {int(s_): int(f) for f, s_ in old.items()}
     fm_cc = {c.get("ccode"): cc_key(c.get("name")) for c in (al.get("countries") or [])}
     iso_cc = {}
     fm = {}                                   # fotmob id -> (en fold, ar fold, country key or None)
@@ -397,7 +405,8 @@ def live(comps, teams, only=None):
         R = {g["id"]: gshort(g) for g in res}
         F = {g["id"]: gshort(g) for g in fix if g["id"] not in R}
         sc = {}
-        for cat in ((st.get("stats") or {}).get("athletesStats") or [])[:3]:
+        ath = (st.get("stats") or {}).get("athletesStats") or [] if isinstance(st.get("stats"), dict) else []
+        for cat in (ath.get("tables") or [] if isinstance(ath, dict) else ath)[:3]:   # a dict {tables, filters} since late October 2026; a bare list before
             sc[cat.get("name") or ""] = [[(r.get("entity") or {}).get("id"), (r.get("entity") or {}).get("name"), (r.get("entity") or {}).get("competitorId"),
                                           ((r.get("stats") or [{}])[0]).get("value")] for r in (cat.get("rows") or [])[:20]]
         table = []

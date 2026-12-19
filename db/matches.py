@@ -151,14 +151,29 @@ def _save(mid, m):
     os.replace(p + ".tmp", p)
 
 
+REFUSED = [0]         # FotMob's 401/403 in a row; at REFUSED_STOP the run stops asking (from 2026-12-01 it refused every
+REFUSED_STOP = 8      # request, and three patient tries for each of ~3,000 new matches ran the stage into its 4 h limit)
+
+
+def refusing():
+    return REFUSED[0] >= REFUSED_STOP
+
+
 def raw_detail(mid):
     for i in range(3):
+        if refusing():
+            return None
         PACE.wait()
         try:
-            return fm().http.get_json(f"https://www.fotmob.com/api/data/matchDetails?matchId={mid}", min_ttl=0)
+            raw = fm().http.get_json(f"https://www.fotmob.com/api/data/matchDetails?matchId={mid}", min_ttl=0)
+            REFUSED[0] = 0
+            return raw
         except Exception as e:
             if "404" in str(e):
                 return None
+            if getattr(e, "status", None) in (401, 403):
+                with _LOCK:
+                    REFUSED[0] += 1
             time.sleep(3 * (i + 1))
     return None
 
@@ -578,6 +593,9 @@ def main(argv=None):
     t0 = time.time()
     with ThreadPoolExecutor(int(os.environ.get("FM_THREADS", "4"))) as ex:
         ms = [m for m in ex.map(fetch, ids) if m]
+    if refusing():   # nothing new could be read, and the Arabic names below come from FotMob too: publish nothing
+        print(f"FotMob refuses every request: {len(todo)} matches wait for it, nothing published changed")
+        return 0
     fixed = 0
     for m in ms:     # the archive knows the competition; matchDetails gives a stage id when parentLeagueId is missing (505 log rows)
         c_ = arch_comp.get(m["id"])

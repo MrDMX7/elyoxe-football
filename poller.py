@@ -1734,6 +1734,7 @@ class Poller:
                     self.mark("history_recheck")
             except Exception as e:
                 self.store.fail(f"analytics:{key}", f"{type(e).__name__}: {e}")
+                traceback.print_exc()        # the health line alone never said where (players_step, 12-01 -> 12-19)
                 self.mark(key)
 
     # ------------------------------------------------------------------ source outage alert (343)
