@@ -5,6 +5,7 @@ id,latin,ar,source,team
 1614804,Anthony Dennis,أنطوني دينيس,manual,الجزيرة
 1831547,Anwar Moutawafiq,أنور متوافق,generated,الجزيرة
 1831525,Appolinaire Bougma,أبولينير بوغما,generated,الجزيرة
+2496365,Arouna Traore,,,الجزيرة
 1859986,Elias Sagna,إلياس سانيا,generated,الجزيرة
 903133,Ersin Destanoğlu,إرسين ديستان أوغلو,manual,الجزيرة
 1831495,Hamdan Suhail,حمدان سهيل,generated,الجزيرة
@@ -123,11 +124,9 @@ id,latin,ar,source,team
 1705336,Baba Belllo Ilou,بابا بيلو إيلو,manual,العين
 1701093,Baba Bello Ilou,بابا بيلو إيلو,generated,العين
 1572725,Djordje Skoko,جورجي سكوكو,manual,العين
-1797952,Dodô,دودو,generated,العين
 1069974,Erik,إيريك,manual,العين
 372978,Georgios Giakoumakis,جيورجيوس جياكوماكيس,manual,العين
 2338451,Gnampa Loco,غنامبا لوكو,generated,العين
-1797953,Gustavo Ulguim,غوستافو أولغيم,generated,العين
 1577118,Hamid Mohammed,حميد محمد,generated,العين
 1696146,Hassan Sani Muhammed,حسن محمد,generated,العين
 1528820,Hazem Abbas,حازم عباس,generated,العين
@@ -193,6 +192,7 @@ id,latin,ar,source,team
 1840829,Shehab Abdallah,شهاب عبدالله,generated,النصر
 1830421,Suhail Mohammad,سهيل محمد,generated,النصر
 1816326,Wesley Delgado,ويسلي ديلغادو,manual,النصر
+2424394,Yousef Al Magableh,,,النصر
 1826275,Zaid Osama,زيد أسامة,generated,النصر
 1055270,Issam Faiz,عصام فائز,manual,النصر + المنتخب
 1138102,Zayed Sultan,زايد سلطان,wikidata,النصر + المنتخب
@@ -209,6 +209,7 @@ id,latin,ar,source,team
 1659961,Facundo Insfrán,فاكوندو إنسفران,generated,الوحدة
 1201810,Facundo Kruspzky,فاكوندو كروسبزكي,manual,الوحدة
 1813918,Favour Ogbu,فافور أوغبو,manual,الوحدة
+2461757,Faysal Mohammed,,,الوحدة
 289258,Gastón Álvarez Suárez,غاستون ألفاريس سواريز,manual,الوحدة
 1489242,Gerónimo Rivera,خيرونيمو ريفيرا,manual,الوحدة
 1524517,Guga,غوغا,manual,الوحدة
@@ -222,6 +223,7 @@ id,latin,ar,source,team
 1128401,Lucas Pimenta,لوكاس بيمنتا,wikidata,الوحدة
 1830378,Maid Al Gheilani,مايد الغيلاني,generated,الوحدة
 1399215,Mansour Saleh,منصور صالح,generated,الوحدة
+2461759,Mayed Mohamed,,,الوحدة
 1782788,Mobin Dehghan,مبين دهقان,manual,الوحدة
 1420509,Mohammad Ghorbani,محمد قرباني,manual,الوحدة
 1830376,Mohammad Rasoul,محمد رسول,generated,الوحدة
@@ -232,6 +234,7 @@ id,latin,ar,source,team
 1447578,Rashed Issam,راشد عصام,generated,الوحدة
 1068477,Renné Rivas,ريني ريفاس,generated,الوحدة
 2355043,Saif Jafleh,سيف جفلة,generated,الوحدة
+2461758,Souleymane Coulibaly,,,الوحدة
 618631,Suhail Al Mansoori,سهيل المنصوري,wikidata,الوحدة
 1837626,Yassan Al Dubai,يسان الدبي,generated,الوحدة
 1840745,Yassin Mohamed,ياسين محمد,generated,الوحدة
@@ -456,6 +459,7 @@ id,latin,ar,source,team
 1094302,Juninho,جونينيو,manual,كلباء
 618610,Khalid Al Darmaki,خالد الدرمكي,generated,كلباء
 331534,Koray Günter,كوراي غونتر,wikidata,كلباء
+2496369,Mamadou Abdoulaye Ndoye,,,كلباء
 959026,Marwan Fahad,مروان فهد,generated,كلباء
 1229101,Nemanja Jović,نيمانيا يوفيتش,manual,كلباء
 981858,Neto,نيتو,manual,كلباء
@@ -472,19 +476,23 @@ id,latin,ar,source,team
 959024,Adeel Al Chadli,عديل الشاذلي,manual,يونايتد
 1527038,Aleksa Puric,أليكسا بوريتش,manual,يونايتد
 1235661,Aniss Karimi,أنيس كريمي,wikidata,يونايتد
+2459058,Baidi Diakite,,,يونايتد
 252167,Bandar Al Ahbabi,بندر الأحبابي,wikidata,يونايتد
 2418329,Cedrick Nana,سيدريك نانا,generated,يونايتد
 1458013,Dieu-Merci Michel,ديوميرسي ميشيل,generated,يونايتد
 1257584,El Mehdi Maouhoub,المهدي موهوب,wikidata,يونايتد
 311017,Habib Al Fardan,حبيب الفردان,manual,يونايتد
+2401456,Hamid Yahya,,,يونايتد
 170775,Haris Seferović,هاريس سيفيروفيتش,wikidata,يونايتد
 617911,Hussain Abbas,حسين عباس,wikidata,يونايتد
+2506453,Inayat Noor,,,يونايتد
 1830415,Jonas Naafo,جوناس نافو,generated,يونايتد
 1837614,Khalid Ali,خالد علي,wikidata,يونايتد
 618635,Khalil Ibrahim,خليل إبراهيم,wikidata,يونايتد
 469701,Mahmoud Dahoud,محمود داوود,wikidata,يونايتد
 625159,Majid Surour,ماجد سرور,generated,يونايتد
 1129466,Mohammed Yousuf Ghulam,محمد يوسف غلام,wikidata,يونايتد
+2442794,Moosa Al Balooshi,,,يونايتد
 1021591,Moustapha Name,مصطفى نيم,wikidata,يونايتد
 2140637,Nagoro Brahima Dao,ناغورو براهيما داو,generated,يونايتد
 1231671,Othman Jamal,عثمان جمال,generated,يونايتد

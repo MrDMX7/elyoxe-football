@@ -7138,6 +7138,13 @@
   "qid": "Q4023127",
   "checked": "2026-11-20"
  },
+ "97746": {
+  "latin": "Jens Grahl",
+  "ar": "ينس غرال",
+  "source": "wikidata",
+  "qid": "Q15285035",
+  "checked": "2026-12-20"
+ },
  "97932": {
   "latin": "Mohamed Shawky",
   "ar": "محمد شوقي",
@@ -14136,6 +14143,14 @@
   "qid": null,
   "checked": "2026-11-23"
  },
+ "188123": {
+  "latin": "Hugo González",
+  "ar": "هوغو غونزاليس دوران",
+  "source": "wikidata",
+  "qid": "Q5933975",
+  "checked": "2026-12-20",
+  "_trim": true
+ },
  "188498": {
   "latin": "Daniel Caligiuri",
   "ar": "دانييل كاليجوري",
@@ -18880,6 +18895,13 @@
   "qid": null,
   "checked": "2026-11-23"
  },
+ "259766": {
+  "latin": "Mohamed Keita",
+  "ar": "محمد كييتا",
+  "source": "wikidata",
+  "qid": "Q6891312",
+  "checked": "2026-12-20"
+ },
  "259810": {
   "latin": "Stephen Kingsley",
   "ar": "ستيفان كينغسلي",
@@ -21340,7 +21362,7 @@
   "checked": "2026-11-20"
  },
  "290120": {
-  "latin": "José Élber",
+  "latin": "José Elber",
   "ar": "إلبر",
   "source": "wikidata",
   "qid": "Q6294396",
@@ -26410,7 +26432,7 @@
   "checked": "2026-11-23"
  },
  "387490": {
-  "latin": "Luan",
+  "latin": "Luan Garcia",
   "ar": "لوان",
   "source": "generated",
   "qid": null,
@@ -34931,6 +34953,13 @@
   "qid": "Q16577344",
   "checked": "2026-10-04"
  },
+ "502420": {
+  "latin": "Harrison Reed",
+  "ar": "هاريسون ريد",
+  "source": "wikidata",
+  "qid": "Q15054978",
+  "checked": "2026-12-20"
+ },
  "502481": {
   "latin": "Rebin Sulaka",
   "ar": "ريبين سولاقا",
@@ -39185,6 +39214,13 @@
   "qid": "Q18808532",
   "checked": "2026-11-20"
  },
+ "535918": {
+  "latin": "Ocansey Mandela",
+  "ar": "أوكانسي مانديلا",
+  "source": "wikidata",
+  "qid": "Q7075662",
+  "checked": "2026-12-20"
+ },
  "535926": {
   "latin": "Lucas",
   "ar": "لوكاس",
@@ -40242,7 +40278,7 @@
   "checked": "2026-11-20"
  },
  "543363": {
-  "latin": "Sabri Ben Hassen",
+  "latin": "Sabri Ben Hessen",
   "ar": "صبري بن حسن",
   "source": "wikidata",
   "qid": "Q139815184",
@@ -47606,7 +47642,7 @@
   "wd_label": "اندرياس هيلميرسين"
  },
  "615322": {
-  "latin": "Tshegofatso John Mabasa",
+  "latin": "Tshegofatso Mabasa",
   "ar": "تشيغوفاتسو جون ماباسا",
   "source": "generated",
   "qid": "Q56651233",
@@ -55770,7 +55806,7 @@
   "checked": "2026-11-23"
  },
  "643749": {
-  "latin": "Victor Guzman",
+  "latin": "Víctor Guzmán",
   "ar": "فيكتور غوزمان",
   "source": "generated",
   "qid": null,
@@ -56696,6 +56732,14 @@
   "source": "generated",
   "qid": null,
   "checked": "2026-09-28"
+ },
+ "649945": {
+  "latin": "Al Musrati",
+  "ar": "المعتصم بالله المصراتي",
+  "source": "wikidata",
+  "qid": "Q16727312",
+  "checked": "2026-12-20",
+  "_trim": true
  },
  "649947": {
   "latin": "Teenage Lingani Hadebe",
@@ -62161,7 +62205,7 @@
   "checked": "2026-11-23"
  },
  "683355": {
-  "latin": "Sævar Atli Magnússon",
+  "latin": "Sævar Atli Magnusson",
   "ar": "سيفار أتلي ماغنوسون",
   "source": "generated",
   "qid": "Q108037576",
@@ -63112,7 +63156,7 @@
   "checked": "2026-09-27"
  },
  "688887": {
-  "latin": "Aleksey Isaev",
+  "latin": "Aleksey İsayev",
   "ar": "أليكسي إيساييف",
   "source": "generated",
   "qid": "Q19787207",
@@ -71463,7 +71507,7 @@
   "checked": "2026-09-27"
  },
  "758460": {
-  "latin": "Yan",
+  "latin": "Yan Matheus",
   "ar": "يان",
   "source": "wikidata",
   "qid": "Q27915066",
@@ -72728,6 +72772,13 @@
   "source": "generated",
   "qid": null,
   "checked": "2026-10-11"
+ },
+ "766850": {
+  "latin": "Diego Barbosa",
+  "ar": "دييغو باربوسا",
+  "source": "wikidata",
+  "qid": "Q22281177",
+  "checked": "2026-12-20"
  },
  "766853": {
   "latin": "Jairo Torres",
@@ -74506,7 +74557,7 @@
   "checked": "2026-11-23"
  },
  "776972": {
-  "latin": "Galeno",
+  "latin": "Wenderson Galeno",
   "ar": "جالينو",
   "source": "wikidata",
   "qid": "Q30122100",
@@ -82269,7 +82320,7 @@
   "checked": "2026-09-27"
  },
  "822808": {
-  "latin": "Toni Moya",
+  "latin": "Antonio Moya",
   "ar": "توني مويا",
   "source": "wikidata",
   "qid": "Q42359549",
@@ -93510,6 +93561,14 @@
   "qid": "Q29963838",
   "checked": "2026-10-04"
  },
+ "867741": {
+  "latin": "Iván López",
+  "ar": "إدغار إيفان لوبيز",
+  "source": "wikidata",
+  "qid": "Q37006632",
+  "checked": "2026-12-20",
+  "_trim": true
+ },
  "867784": {
   "latin": "Tommaso Nobile",
   "ar": "توماسو نوبيلي",
@@ -93789,6 +93848,13 @@
   "source": "generated",
   "qid": null,
   "checked": "2026-09-27"
+ },
+ "872414": {
+  "latin": "Christopher Olivares",
+  "ar": "كريستوفر أوليفاريس",
+  "source": "wikidata",
+  "qid": "Q59784461",
+  "checked": "2026-12-20"
  },
  "872424": {
   "latin": "Walieldin Khidir",
@@ -94648,6 +94714,13 @@
   "source": "generated",
   "qid": null,
   "checked": "2026-11-23"
+ },
+ "876013": {
+  "latin": "Houssem Dagdoug",
+  "ar": "حسام دقدوق",
+  "source": "wikidata",
+  "qid": "Q110063582",
+  "checked": "2026-12-20"
  },
  "876016": {
   "latin": "Ilya Samoshnikov",
@@ -96870,7 +96943,7 @@
   "checked": "2026-11-22"
  },
  "887674": {
-  "latin": "Cherif Camara",
+  "latin": "Chérif Camara",
   "ar": "شريف كامارا",
   "source": "generated",
   "qid": "Q128147423",
@@ -107263,6 +107336,13 @@
   "source": "generated",
   "qid": null,
   "checked": "2026-11-23"
+ },
+ "940136": {
+  "latin": "Malek Baayou",
+  "ar": "مالك بعيو",
+  "source": "wikidata",
+  "qid": "Q90820356",
+  "checked": "2026-12-20"
  },
  "940139": {
   "latin": "Adil El Hassnaoui",
@@ -129201,6 +129281,13 @@
   "qid": null,
   "checked": "2026-11-23"
  },
+ "1061611": {
+  "latin": "Kebson Kamanga",
+  "ar": "كيبسون كامانجا",
+  "source": "wikidata",
+  "qid": "Q100146132",
+  "checked": "2026-12-20"
+ },
  "1061612": {
   "latin": "Kings Kangwa",
   "ar": "كينغز كانغوا",
@@ -130756,6 +130843,13 @@
   "source": "generated",
   "qid": "Q66100215",
   "checked": "2026-11-23"
+ },
+ "1072516": {
+  "latin": "Bobby Adekanye",
+  "ar": "بوبي أديكاني",
+  "source": "wikidata",
+  "qid": "Q65500461",
+  "checked": "2026-12-20"
  },
  "1072530": {
   "latin": "Florian Flick",
@@ -143382,6 +143476,13 @@
   "source": "wikidata",
   "qid": "Q99473715",
   "checked": "2026-10-18"
+ },
+ "1125255": {
+  "latin": "Nassim Mekidèche",
+  "ar": "نسيم مقيدش",
+  "source": "wikidata",
+  "qid": "Q59306423",
+  "checked": "2026-12-20"
  },
  "1125477": {
   "latin": "Bruno Langa",
@@ -157520,7 +157621,7 @@
   "checked": "2026-11-23"
  },
  "1188101": {
-  "latin": "Saad Yaslam",
+  "latin": "Saad Balobaid",
   "ar": "سعد يسلم",
   "source": "generated",
   "qid": "Q99659217",
@@ -168996,7 +169097,7 @@
   "wd_label": "بشير بلومي"
  },
  "1231093": {
-  "latin": "Rashad Metwaly",
+  "latin": "Rashad El Metwally",
   "ar": "رشاد متولي",
   "source": "generated",
   "qid": null,
@@ -174596,7 +174697,7 @@
   "checked": "2026-11-23"
  },
  "1249286": {
-  "latin": "Jesús Orozco",
+  "latin": "Jesús Orozco Chiquete",
   "ar": "خيسوس أوروزكو",
   "source": "generated",
   "qid": null,
@@ -192305,7 +192406,7 @@
   "checked": "2026-09-28"
  },
  "1313236": {
-  "latin": "Ayman Altihar",
+  "latin": "Ayman Al Tihar",
   "ar": "أيمن التيحار",
   "source": "generated",
   "qid": null,
@@ -240771,7 +240872,7 @@
   "checked": "2026-11-23"
  },
  "1470041": {
-  "latin": "Pacome Zouzoua",
+  "latin": "Pacôme Zouzoua",
   "ar": "باكوم زوزوا",
   "source": "generated",
   "qid": "Q122750951",
@@ -247701,7 +247802,7 @@
   "checked": "2026-11-23"
  },
  "1509713": {
-  "latin": "Dudu",
+  "latin": "Dudu Kogitzki",
   "ar": "دودو",
   "source": "generated",
   "qid": "Q117840813",
@@ -303936,7 +304037,7 @@
   "checked": "2026-09-28"
  },
  "1689186": {
-  "latin": "Ahmed Sobhi",
+  "latin": "Ahmed Sobhi Afifi",
   "ar": "أحمد صبحي",
   "source": "generated",
   "qid": null,
@@ -313502,7 +313603,7 @@
   "checked": "2026-09-27"
  },
  "1710508": {
-  "latin": "Mishal Saad",
+  "latin": "Bader Al Saad",
   "ar": "مشعل سعد",
   "source": "generated",
   "qid": null,
@@ -313964,7 +314065,7 @@
   "checked": "2026-11-23"
  },
  "1711635": {
-  "latin": "Sung-Min Hong",
+  "latin": "Sung-min Oh",
   "ar": "سونغ مين هونغ",
   "source": "generated",
   "qid": null,
@@ -337356,7 +337457,7 @@
   "checked": "2026-11-23"
  },
  "1785966": {
-  "latin": "Ibrahim Diabaté",
+  "latin": "Ibrahim Diabate",
   "ar": "إبراهيم دياباتي",
   "source": "generated",
   "qid": null,
@@ -342136,6 +342237,13 @@
   "source": "generated",
   "qid": null,
   "checked": "2026-09-28"
+ },
+ "1791593": {
+  "latin": "Abdullah Al Rashidi",
+  "ar": "عبد الله الرشيدي",
+  "source": "wikidata",
+  "qid": "Q60576461",
+  "checked": "2026-12-20"
  },
  "1791595": {
   "latin": "Abdulrahman Al Obaid",
@@ -354117,7 +354225,7 @@
   "checked": "2026-11-23"
  },
  "1807239": {
-  "latin": "Sultan",
+  "latin": "Sultan Al Anazi",
   "ar": "سلطان",
   "source": "generated",
   "qid": null,
@@ -366849,7 +366957,7 @@
   "checked": "2026-11-23"
  },
  "1829439": {
-  "latin": "Assad Kotya-Fofana",
+  "latin": "Assad Kotya Fofana",
   "ar": "أسعد كوتيا فوفانا",
   "source": "generated",
   "qid": null,
@@ -377339,7 +377447,7 @@
   "checked": "2026-11-23"
  },
  "1845978": {
-  "latin": "Ivan Alonso",
+  "latin": "Iván Alonso",
   "ar": "إيفان ألونسو",
   "source": "generated",
   "qid": null,
@@ -390834,7 +390942,7 @@
   "checked": "2026-11-23"
  },
  "1909844": {
-  "latin": "Mohammed Baker",
+  "latin": "Mohammed Bakr",
   "ar": "محمد باقر",
   "source": "generated",
   "qid": null,
@@ -391058,7 +391166,7 @@
   "checked": "2026-11-23"
  },
  "1909909": {
-  "latin": "Ziad Tarek",
+  "latin": "Ziad Tarek El Sayed",
   "ar": "زياد طارق",
   "source": "wikidata",
   "qid": "Q110263540",
@@ -410244,7 +410352,7 @@
   "checked": "2026-10-11"
  },
  "1950758": {
-  "latin": "Adam Huram",
+  "latin": "Adam Guram",
   "ar": "آدم غورام",
   "source": "generated",
   "qid": null,
@@ -424492,7 +424600,7 @@
   "checked": "2026-10-18"
  },
  "2068264": {
-  "latin": "Anwar Hernández",
+  "latin": "Anwar Hernandez",
   "ar": "أنور هيرنانديز",
   "source": "generated",
   "qid": null,
@@ -452511,7 +452619,7 @@
   "checked": "2026-11-29"
  },
  "2472759": {
-  "latin": "Oscar Gonzalez",
+  "latin": "Óscar González",
   "ar": "أوسكار غونزاليس",
   "source": "generated",
   "qid": null,
@@ -452749,14 +452857,14 @@
   "checked": "2026-12-06"
  },
  "2481633": {
-  "latin": "Venancio Kukula",
+  "latin": "Kukila Venancio",
   "ar": "فينانسيو كوكولا",
   "source": "generated",
   "qid": null,
   "checked": "2026-12-06"
  },
  "2481642": {
-  "latin": "Milton",
+  "latin": "Milton Cândido",
   "ar": "ميلتون",
   "source": "generated",
   "qid": null,
@@ -453153,6 +453261,20 @@
   "source": "generated",
   "qid": null,
   "checked": "2026-12-06"
+ },
+ "2490615": {
+  "latin": "Fode Camara",
+  "ar": "فودي كامارا",
+  "source": "wikidata",
+  "qid": "Q18811825",
+  "checked": "2026-12-20"
+ },
+ "2507235": {
+  "latin": "Hamza Ziad",
+  "ar": "حمزة زياد",
+  "source": "wikidata",
+  "qid": "Q5646517",
+  "checked": "2026-12-20"
  },
  "1001070584": {
   "latin": "Jamie McMinigal",
