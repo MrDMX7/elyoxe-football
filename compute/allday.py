@@ -128,7 +128,7 @@ def _rank(lg, order):
     return (4, 0, low, lg.get("country_ar") or cc, lid)
 
 
-def build(ymd, raw, names, ours, order, arab_nat=(), extra=None, now=None):
+def build(ymd, raw, names, ours, order, arab_nat=(), extra=None, now=None, sources=None):
     """-> the v1/all/<ymd>.json document. ours: competition ids of competitions.yaml; order: {id: position in that file};
     arab_nat: FotMob ids of the Arab national teams; extra: 365Scores leagues already in this shape."""
     leagues = fotmob_leagues(raw, names, ours, arab_nat) + list(extra or [])
@@ -145,7 +145,7 @@ def build(ymd, raw, names, ours, order, arab_nat=(), extra=None, now=None):
         if not lg.get("ours"):
             lg.pop("ours", None)
     return {"date": ymd, "tz": "Asia/Dubai", "generated": iso(now) if now else None, "n": n, "live": live,
-            "leagues": leagues, "sources": ["fotmob"] + (["365scores"] if extra else [])}
+            "leagues": leagues, "sources": sources or ["fotmob"] + (["365scores"] if extra else [])}
 
 
 def live_rows(doc, now):

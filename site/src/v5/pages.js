@@ -56,7 +56,7 @@
       out.push('<details class="card dz wl" data-lg="' + esc(lg.id) + '"' + (open ? " open" : "") + '><summary class="hd-row"><span class="rt"><span>' + esc(lg.name_ar || lg.name) + "</span>" + (lg.country_ar ? "<small>" + esc(lg.country_ar) + "</small>" : "") + "</span>" + (lv ? '<span class="chip lvc"><i class="dot"></i><span class="num">' + lv + "</span></span>" : '<span class="rv num">' + ms.length + "</span>") + CHEV + "</summary>" +
         ms.sort(U.byKick).map(function (m) { return U.mrow(m, { spoil: o.spoil }); }).join("") + "</details>");
     });
-    return { n: n, html: out.length ? '<div class="gh"><h2>كل مباريات العالم</h2><span class="num">' + n + " مباراة</span></div>" + '<div class="stack">' + out.join("") + '</div><p class="gf">القائمة من FotMob، والدوريات العربية اللي ما يغطيها من 365Scores.</p>' : "" };
+    return { n: n, html: out.length ? '<div class="gh"><h2>كل مباريات العالم</h2><span class="num">' + n + " مباراة</span></div>" + '<div class="stack">' + out.join("") + '</div><p class="gf">القائمة من FotMob و365Scores.</p>' : "" };
   };
   if (typeof __TIFO_BROWSER__ === "undefined") {   // build-time assemblers: the browser bundle drops them (build.cjs: esbuild define)
   P.home = function (d) {   // {matches, ymd, arab, arabComp, h1, world: open the world list (the /all/ page), fromTifo: html}

@@ -1,0 +1,1128 @@
+{
+"all": {
+"games": [
+{
+"id": 4741949,
+"competitionId": 7,
+"startTime": "2026-12-19T16:30:00+04:00",
+"statusGroup": 2,
+"statusText": "لم تبدأ",
+"shortStatusText": "لم تبدأ",
+"gameTime": -1.0,
+"gameTimeDisplay": "",
+"roundNum": 16,
+"roundName": "الجولة",
+"homeCompetitor": {
+"id": 63,
+"name": "برينتفورد",
+"score": -1.0,
+"countryId": 1
+},
+"awayCompetitor": {
+"id": 116,
+"name": "نيوكاسل يونايتد",
+"score": -1.0,
+"countryId": 1
+},
+"competitionDisplayName": "الدوري الإنجليزي"
+},
+{
+"id": 4741944,
+"competitionId": 7,
+"startTime": "2026-12-19T19:00:00+04:00",
+"statusGroup": 2,
+"statusText": "لم تبدأ",
+"shortStatusText": "لم تبدأ",
+"gameTime": -1.0,
+"gameTimeDisplay": "",
+"roundNum": 16,
+"roundName": "الجولة",
+"homeCompetitor": {
+"id": 110,
+"name": "مانشستر سيتي",
+"score": -1.0,
+"countryId": 1
+},
+"awayCompetitor": {
+"id": 11,
+"name": "هال سيتي",
+"score": -1.0,
+"countryId": 1
+},
+"competitionDisplayName": "الدوري الإنجليزي"
+},
+{
+"id": 4741946,
+"competitionId": 7,
+"startTime": "2026-12-19T19:00:00+04:00",
+"statusGroup": 2,
+"statusText": "لم تبدأ",
+"shortStatusText": "لم تبدأ",
+"gameTime": -1.0,
+"gameTimeDisplay": "",
+"roundNum": 16,
+"roundName": "الجولة",
+"homeCompetitor": {
+"id": 36,
+"name": "ليدز يونايتد",
+"score": -1.0,
+"countryId": 1
+},
+"awayCompetitor": {
+"id": 120,
+"name": "فولهام",
+"score": -1.0,
+"countryId": 1
+},
+"competitionDisplayName": "الدوري الإنجليزي"
+},
+{
+"id": 4741951,
+"competitionId": 7,
+"startTime": "2026-12-19T19:00:00+04:00",
+"statusGroup": 2,
+"statusText": "لم تبدأ",
+"shortStatusText": "لم تبدأ",
+"gameTime": -1.0,
+"gameTimeDisplay": "",
+"roundNum": 16,
+"roundName": "الجولة",
+"homeCompetitor": {
+"id": 50,
+"name": "بورنموث",
+"score": -1.0,
+"countryId": 1
+},
+"awayCompetitor": {
+"id": 24,
+"name": "كوفنتري سيتي",
+"score": -1.0,
+"countryId": 1
+},
+"competitionDisplayName": "الدوري الإنجليزي"
+},
+{
+"id": 4741945,
+"competitionId": 7,
+"startTime": "2026-12-19T21:30:00+04:00",
+"statusGroup": 2,
+"statusText": "لم تبدأ",
+"shortStatusText": "لم تبدأ",
+"gameTime": -1.0,
+"gameTimeDisplay": "",
+"roundNum": 16,
+"roundName": "الجولة",
+"homeCompetitor": {
+"id": 108,
+"name": "ليفربول",
+"score": -1.0,
+"countryId": 1
+},
+"awayCompetitor": {
+"id": 114,
+"name": "توتنهام هوتسبر",
+"score": -1.0,
+"countryId": 1
+},
+"competitionDisplayName": "الدوري الإنجليزي"
+},
+{
+"id": 4745958,
+"competitionId": 1,
+"startTime": "2026-12-19T00:00:00+04:00",
+"statusGroup": 4,
+"statusText": "انتهت",
+"shortStatusText": "انتهت",
+"gameTime": 90.0,
+"gameTimeDisplay": "",
+"roundNum": 22,
+"roundName": "الجولة",
+"homeCompetitor": {
+"id": 5,
+"name": "وست بروميتش",
+"score": 2.0,
+"countryId": 1
+},
+"awayCompetitor": {
+"id": 20,
+"name": "شيفيلد يونايتد",
+"score": 0.0,
+"countryId": 1
+},
+"competitionDisplayName": "تشامبيونشيب"
+},
+{
+"id": 4739516,
+"competitionId": 147,
+"startTime": "2026-12-19T10:00:00+04:00",
+"statusGroup": 4,
+"statusText": "انتهت للتو",
+"shortStatusText": "انتهت للتو",
+"gameTime": 90.0,
+"gameTimeDisplay": "",
+"roundNum": 20,
+"roundName": "الجولة",
+"homeCompetitor": {
+"id": 2151,
+"name": "فيسيل كوبي",
+"score": 2.0,
+"countryId": 34
+},
+"awayCompetitor": {
+"id": 2147,
+"name": "يوكوهاما مارينوس",
+"score": 1.0,
+"countryId": 34
+},
+"competitionDisplayName": "الدوري الياباني الممتاز"
+},
+{
+"id": 4846853,
+"competitionId": 5432,
+"startTime": "2026-12-19T17:00:00+04:00",
+"statusGroup": 4,
+"statusText": "تأجلت",
+"shortStatusText": "تأجلت",
+"gameTime": -1.0,
+"gameTimeDisplay": "",
+"roundNum": 11,
+"roundName": "الجولة",
+"stageName": "Regular Season",
+"homeCompetitor": {
+"id": 89560,
+"name": "ملاكا",
+"score": -1.0,
+"countryId": 82
+},
+"awayCompetitor": {
+"id": 10079,
+"name": "كيلانتان",
+"score": -1.0,
+"countryId": 82
+},
+"competitionDisplayName": "الدوري الماليزي - Regular Season"
+},
+{
+"id": 4739517,
+"competitionId": 147,
+"startTime": "2026-12-19T11:00:00+04:00",
+"statusGroup": 3,
+"statusText": "شوط",
+"shortStatusText": "شوط",
+"gameTime": 45.0,
+"gameTimeDisplay": "45'",
+"roundNum": 20,
+"roundName": "الجولة",
+"homeCompetitor": {
+"id": 2150,
+"name": "غامبا أوساكا",
+"score": 0.0,
+"countryId": 34
+},
+"awayCompetitor": {
+"id": 9133,
+"name": "ماتشيدا زيروبيا",
+"score": 0.0,
+"countryId": 34
+},
+"competitionDisplayName": "الدوري الياباني الممتاز"
+},
+{
+"id": 4784481,
+"competitionId": 5432,
+"startTime": "2026-12-19T12:30:00+04:00",
+"statusGroup": 2,
+"statusText": "لم تبدأ",
+"shortStatusText": "لم تبدأ",
+"gameTime": -1.0,
+"gameTimeDisplay": "",
+"roundNum": 11,
+"roundName": "الجولة",
+"stageName": "Regular Season",
+"homeCompetitor": {
+"id": 18910,
+"name": "بولاو بينانغ",
+"score": -1.0,
+"countryId": 82
+},
+"awayCompetitor": {
+"id": 10086,
+"name": "نغري سمبيلان",
+"score": -1.0,
+"countryId": 82
+},
+"competitionDisplayName": "الدوري الماليزي - Regular Season"
+}
+],
+"competitions": [
+{
+"id": 7,
+"name": "الدوري الإنجليزي",
+"countryId": 1
+},
+{
+"id": 1,
+"name": "تشامبيونشيب",
+"countryId": 1
+},
+{
+"id": 147,
+"name": "الدوري الياباني الممتاز",
+"countryId": 34
+},
+{
+"id": 5432,
+"name": "الدوري الماليزي",
+"countryId": 82
+}
+],
+"countries": [
+{
+"id": 1,
+"name": "إنجلترا"
+},
+{
+"id": 34,
+"name": "اليابان"
+},
+{
+"id": 82,
+"name": "ماليزيا"
+}
+]
+},
+"fixtures47": [
+{
+"id": 5795559,
+"comp": 47,
+"season": "2026/2027",
+"round": "15",
+"round_ar": "الجولة 15",
+"stage": null,
+"kickoff_utc": "2026-12-12T15:00:00Z",
+"kickoff_uae": "2026-12-12T19:00:00+04:00",
+"time_tbd": false,
+"status": "scheduled",
+"status_detail": null,
+"minute": null,
+"score": null,
+"penalties": null,
+"home": {
+"id": 9879,
+"name": "Fulham",
+"name_ar": "فولهام",
+"logo": "https://images.fotmob.com/image_resources/logo/teamlogo/9879.png"
+},
+"away": {
+"id": 9937,
+"name": "Brentford",
+"name_ar": "برينتفورد",
+"logo": "https://images.fotmob.com/image_resources/logo/teamlogo/9937.png"
+},
+"source": "fotmob",
+"comp_name_ar": "الدوري الإنجليزي الممتاز"
+},
+{
+"id": 5795561,
+"comp": 47,
+"season": "2026/2027",
+"round": "15",
+"round_ar": "الجولة 15",
+"stage": null,
+"kickoff_utc": "2026-12-12T15:00:00Z",
+"kickoff_uae": "2026-12-12T19:00:00+04:00",
+"time_tbd": false,
+"status": "scheduled",
+"status_detail": null,
+"minute": null,
+"score": null,
+"penalties": null,
+"home": {
+"id": 9902,
+"name": "Ipswich Town",
+"name_ar": "إبسويتش تاون",
+"logo": "https://images.fotmob.com/image_resources/logo/teamlogo/9902.png"
+},
+"away": {
+"id": 10261,
+"name": "Newcastle United",
+"name_ar": "نيوكاسل",
+"logo": "https://images.fotmob.com/image_resources/logo/teamlogo/10261.png"
+},
+"source": "fotmob",
+"comp_name_ar": "الدوري الإنجليزي الممتاز"
+},
+{
+"id": 5795562,
+"comp": 47,
+"season": "2026/2027",
+"round": "15",
+"round_ar": "الجولة 15",
+"stage": null,
+"kickoff_utc": "2026-12-12T15:00:00Z",
+"kickoff_uae": "2026-12-12T19:00:00+04:00",
+"time_tbd": false,
+"status": "scheduled",
+"status_detail": null,
+"minute": null,
+"score": null,
+"penalties": null,
+"home": {
+"id": 8650,
+"name": "Liverpool",
+"name_ar": "ليفربول",
+"logo": "https://images.fotmob.com/image_resources/logo/teamlogo/8650.png"
+},
+"away": {
+"id": 8463,
+"name": "Leeds United",
+"name_ar": "ليدز يونايتد",
+"logo": "https://images.fotmob.com/image_resources/logo/teamlogo/8463.png"
+},
+"source": "fotmob",
+"comp_name_ar": "الدوري الإنجليزي الممتاز"
+},
+{
+"id": 5795563,
+"comp": 47,
+"season": "2026/2027",
+"round": "15",
+"round_ar": "الجولة 15",
+"stage": null,
+"kickoff_utc": "2026-12-12T17:30:00Z",
+"kickoff_uae": "2026-12-12T21:30:00+04:00",
+"time_tbd": false,
+"status": "scheduled",
+"status_detail": null,
+"minute": null,
+"score": null,
+"penalties": null,
+"home": {
+"id": 8456,
+"name": "Manchester City",
+"name_ar": "مانشستر سيتي",
+"logo": "https://images.fotmob.com/image_resources/logo/teamlogo/8456.png"
+},
+"away": {
+"id": 8455,
+"name": "Chelsea",
+"name_ar": "تشيلسي",
+"logo": "https://images.fotmob.com/image_resources/logo/teamlogo/8455.png"
+},
+"source": "fotmob",
+"comp_name_ar": "الدوري الإنجليزي الممتاز"
+},
+{
+"id": 5795555,
+"comp": 47,
+"season": "2026/2027",
+"round": "15",
+"round_ar": "الجولة 15",
+"stage": null,
+"kickoff_utc": "2026-12-13T14:00:00Z",
+"kickoff_uae": "2026-12-13T18:00:00+04:00",
+"time_tbd": false,
+"status": "scheduled",
+"status_detail": null,
+"minute": null,
+"score": null,
+"penalties": null,
+"home": {
+"id": 9825,
+"name": "Arsenal",
+"name_ar": "أرسنال",
+"logo": "https://images.fotmob.com/image_resources/logo/teamlogo/9825.png"
+},
+"away": {
+"id": 8678,
+"name": "AFC Bournemouth",
+"name_ar": "بورنموث",
+"logo": "https://images.fotmob.com/image_resources/logo/teamlogo/8678.png"
+},
+"source": "fotmob",
+"comp_name_ar": "الدوري الإنجليزي الممتاز"
+},
+{
+"id": 5795556,
+"comp": 47,
+"season": "2026/2027",
+"round": "15",
+"round_ar": "الجولة 15",
+"stage": null,
+"kickoff_utc": "2026-12-13T14:00:00Z",
+"kickoff_uae": "2026-12-13T18:00:00+04:00",
+"time_tbd": false,
+"status": "scheduled",
+"status_detail": null,
+"minute": null,
+"score": null,
+"penalties": null,
+"home": {
+"id": 10204,
+"name": "Brighton & Hove Albion",
+"name_ar": "برايتون",
+"logo": "https://images.fotmob.com/image_resources/logo/teamlogo/10204.png"
+},
+"away": {
+"id": 8668,
+"name": "Everton",
+"name_ar": "إيفرتون",
+"logo": "https://images.fotmob.com/image_resources/logo/teamlogo/8668.png"
+},
+"source": "fotmob",
+"comp_name_ar": "الدوري الإنجليزي الممتاز"
+},
+{
+"id": 5795564,
+"comp": 47,
+"season": "2026/2027",
+"round": "15",
+"round_ar": "الجولة 15",
+"stage": null,
+"kickoff_utc": "2026-12-13T14:00:00Z",
+"kickoff_uae": "2026-12-13T18:00:00+04:00",
+"time_tbd": false,
+"status": "scheduled",
+"status_detail": null,
+"minute": null,
+"score": null,
+"penalties": null,
+"home": {
+"id": 8472,
+"name": "Sunderland",
+"name_ar": "سندرلاند",
+"logo": "https://images.fotmob.com/image_resources/logo/teamlogo/8472.png"
+},
+"away": {
+"id": 10203,
+"name": "Nottingham Forest",
+"name_ar": "نوتينغهام فورست",
+"logo": "https://images.fotmob.com/image_resources/logo/teamlogo/10203.png"
+},
+"source": "fotmob",
+"comp_name_ar": "الدوري الإنجليزي الممتاز"
+},
+{
+"id": 5795557,
+"comp": 47,
+"season": "2026/2027",
+"round": "15",
+"round_ar": "الجولة 15",
+"stage": null,
+"kickoff_utc": "2026-12-13T16:30:00Z",
+"kickoff_uae": "2026-12-13T20:30:00+04:00",
+"time_tbd": false,
+"status": "scheduled",
+"status_detail": null,
+"minute": null,
+"score": null,
+"penalties": null,
+"home": {
+"id": 8669,
+"name": "Coventry City",
+"name_ar": "كوفنتري سيتي",
+"logo": "https://images.fotmob.com/image_resources/logo/teamlogo/8669.png"
+},
+"away": {
+"id": 10252,
+"name": "Aston Villa",
+"name_ar": "أستون فيلا",
+"logo": "https://images.fotmob.com/image_resources/logo/teamlogo/10252.png"
+},
+"source": "fotmob",
+"comp_name_ar": "الدوري الإنجليزي الممتاز"
+},
+{
+"id": 5795558,
+"comp": 47,
+"season": "2026/2027",
+"round": "15",
+"round_ar": "الجولة 15",
+"stage": null,
+"kickoff_utc": "2026-12-13T19:00:00Z",
+"kickoff_uae": "2026-12-13T23:00:00+04:00",
+"time_tbd": false,
+"status": "scheduled",
+"status_detail": null,
+"minute": null,
+"score": null,
+"penalties": null,
+"home": {
+"id": 9826,
+"name": "Crystal Palace",
+"name_ar": "كريستال بالاس",
+"logo": "https://images.fotmob.com/image_resources/logo/teamlogo/9826.png"
+},
+"away": {
+"id": 10260,
+"name": "Manchester United",
+"name_ar": "مانشستر يونايتد",
+"logo": "https://images.fotmob.com/image_resources/logo/teamlogo/10260.png"
+},
+"source": "fotmob",
+"comp_name_ar": "الدوري الإنجليزي الممتاز"
+},
+{
+"id": 5795560,
+"comp": 47,
+"season": "2026/2027",
+"round": "15",
+"round_ar": "الجولة 15",
+"stage": null,
+"kickoff_utc": "2026-12-14T20:00:00Z",
+"kickoff_uae": "2026-12-15T00:00:00+04:00",
+"time_tbd": false,
+"status": "scheduled",
+"status_detail": null,
+"minute": null,
+"score": null,
+"penalties": null,
+"home": {
+"id": 8667,
+"name": "Hull City",
+"name_ar": "هال سيتي",
+"logo": "https://images.fotmob.com/image_resources/logo/teamlogo/8667.png"
+},
+"away": {
+"id": 8586,
+"name": "Tottenham Hotspur",
+"name_ar": "توتنهام",
+"logo": "https://images.fotmob.com/image_resources/logo/teamlogo/8586.png"
+},
+"source": "fotmob",
+"comp_name_ar": "الدوري الإنجليزي الممتاز"
+},
+{
+"id": 5795567,
+"comp": 47,
+"season": "2026/2027",
+"round": "16",
+"round_ar": "الجولة 16",
+"stage": null,
+"kickoff_utc": "2026-12-19T12:30:00Z",
+"kickoff_uae": "2026-12-19T16:30:00+04:00",
+"time_tbd": false,
+"status": "scheduled",
+"status_detail": null,
+"minute": null,
+"score": null,
+"penalties": null,
+"home": {
+"id": 9937,
+"name": "Brentford",
+"name_ar": "برينتفورد",
+"logo": "https://images.fotmob.com/image_resources/logo/teamlogo/9937.png"
+},
+"away": {
+"id": 10261,
+"name": "Newcastle United",
+"name_ar": "نيوكاسل",
+"logo": "https://images.fotmob.com/image_resources/logo/teamlogo/10261.png"
+},
+"source": "fotmob",
+"comp_name_ar": "الدوري الإنجليزي الممتاز"
+},
+{
+"id": 5795565,
+"comp": 47,
+"season": "2026/2027",
+"round": "16",
+"round_ar": "الجولة 16",
+"stage": null,
+"kickoff_utc": "2026-12-19T15:00:00Z",
+"kickoff_uae": "2026-12-19T19:00:00+04:00",
+"time_tbd": false,
+"status": "scheduled",
+"status_detail": null,
+"minute": null,
+"score": null,
+"penalties": null,
+"home": {
+"id": 8678,
+"name": "AFC Bournemouth",
+"name_ar": "بورنموث",
+"logo": "https://images.fotmob.com/image_resources/logo/teamlogo/8678.png"
+},
+"away": {
+"id": 8669,
+"name": "Coventry City",
+"name_ar": "كوفنتري سيتي",
+"logo": "https://images.fotmob.com/image_resources/logo/teamlogo/8669.png"
+},
+"source": "fotmob",
+"comp_name_ar": "الدوري الإنجليزي الممتاز"
+},
+{
+"id": 5795570,
+"comp": 47,
+"season": "2026/2027",
+"round": "16",
+"round_ar": "الجولة 16",
+"stage": null,
+"kickoff_utc": "2026-12-19T15:00:00Z",
+"kickoff_uae": "2026-12-19T19:00:00+04:00",
+"time_tbd": false,
+"status": "scheduled",
+"status_detail": null,
+"minute": null,
+"score": null,
+"penalties": null,
+"home": {
+"id": 8463,
+"name": "Leeds United",
+"name_ar": "ليدز يونايتد",
+"logo": "https://images.fotmob.com/image_resources/logo/teamlogo/8463.png"
+},
+"away": {
+"id": 9879,
+"name": "Fulham",
+"name_ar": "فولهام",
+"logo": "https://images.fotmob.com/image_resources/logo/teamlogo/9879.png"
+},
+"source": "fotmob",
+"comp_name_ar": "الدوري الإنجليزي الممتاز"
+},
+{
+"id": 5795572,
+"comp": 47,
+"season": "2026/2027",
+"round": "16",
+"round_ar": "الجولة 16",
+"stage": null,
+"kickoff_utc": "2026-12-19T15:00:00Z",
+"kickoff_uae": "2026-12-19T19:00:00+04:00",
+"time_tbd": false,
+"status": "scheduled",
+"status_detail": null,
+"minute": null,
+"score": null,
+"penalties": null,
+"home": {
+"id": 8456,
+"name": "Manchester City",
+"name_ar": "مانشستر سيتي",
+"logo": "https://images.fotmob.com/image_resources/logo/teamlogo/8456.png"
+},
+"away": {
+"id": 8667,
+"name": "Hull City",
+"name_ar": "هال سيتي",
+"logo": "https://images.fotmob.com/image_resources/logo/teamlogo/8667.png"
+},
+"source": "fotmob",
+"comp_name_ar": "الدوري الإنجليزي الممتاز"
+},
+{
+"id": 5795571,
+"comp": 47,
+"season": "2026/2027",
+"round": "16",
+"round_ar": "الجولة 16",
+"stage": null,
+"kickoff_utc": "2026-12-19T17:30:00Z",
+"kickoff_uae": "2026-12-19T21:30:00+04:00",
+"time_tbd": false,
+"status": "scheduled",
+"status_detail": null,
+"minute": null,
+"score": null,
+"penalties": null,
+"home": {
+"id": 8650,
+"name": "Liverpool",
+"name_ar": "ليفربول",
+"logo": "https://images.fotmob.com/image_resources/logo/teamlogo/8650.png"
+},
+"away": {
+"id": 8586,
+"name": "Tottenham Hotspur",
+"name_ar": "توتنهام",
+"logo": "https://images.fotmob.com/image_resources/logo/teamlogo/8586.png"
+},
+"source": "fotmob",
+"comp_name_ar": "الدوري الإنجليزي الممتاز"
+},
+{
+"id": 5795568,
+"comp": 47,
+"season": "2026/2027",
+"round": "16",
+"round_ar": "الجولة 16",
+"stage": null,
+"kickoff_utc": "2026-12-20T14:00:00Z",
+"kickoff_uae": "2026-12-20T18:00:00+04:00",
+"time_tbd": false,
+"status": "scheduled",
+"status_detail": null,
+"minute": null,
+"score": null,
+"penalties": null,
+"home": {
+"id": 10204,
+"name": "Brighton & Hove Albion",
+"name_ar": "برايتون",
+"logo": "https://images.fotmob.com/image_resources/logo/teamlogo/10204.png"
+},
+"away": {
+"id": 9902,
+"name": "Ipswich Town",
+"name_ar": "إبسويتش تاون",
+"logo": "https://images.fotmob.com/image_resources/logo/teamlogo/9902.png"
+},
+"source": "fotmob",
+"comp_name_ar": "الدوري الإنجليزي الممتاز"
+},
+{
+"id": 5795573,
+"comp": 47,
+"season": "2026/2027",
+"round": "16",
+"round_ar": "الجولة 16",
+"stage": null,
+"kickoff_utc": "2026-12-20T14:00:00Z",
+"kickoff_uae": "2026-12-20T18:00:00+04:00",
+"time_tbd": false,
+"status": "scheduled",
+"status_detail": null,
+"minute": null,
+"score": null,
+"penalties": null,
+"home": {
+"id": 10203,
+"name": "Nottingham Forest",
+"name_ar": "نوتينغهام فورست",
+"logo": "https://images.fotmob.com/image_resources/logo/teamlogo/10203.png"
+},
+"away": {
+"id": 8668,
+"name": "Everton",
+"name_ar": "إيفرتون",
+"logo": "https://images.fotmob.com/image_resources/logo/teamlogo/8668.png"
+},
+"source": "fotmob",
+"comp_name_ar": "الدوري الإنجليزي الممتاز"
+},
+{
+"id": 5795574,
+"comp": 47,
+"season": "2026/2027",
+"round": "16",
+"round_ar": "الجولة 16",
+"stage": null,
+"kickoff_utc": "2026-12-20T14:00:00Z",
+"kickoff_uae": "2026-12-20T18:00:00+04:00",
+"time_tbd": false,
+"status": "scheduled",
+"status_detail": null,
+"minute": null,
+"score": null,
+"penalties": null,
+"home": {
+"id": 8472,
+"name": "Sunderland",
+"name_ar": "سندرلاند",
+"logo": "https://images.fotmob.com/image_resources/logo/teamlogo/8472.png"
+},
+"away": {
+"id": 9826,
+"name": "Crystal Palace",
+"name_ar": "كريستال بالاس",
+"logo": "https://images.fotmob.com/image_resources/logo/teamlogo/9826.png"
+},
+"source": "fotmob",
+"comp_name_ar": "الدوري الإنجليزي الممتاز"
+},
+{
+"id": 5795566,
+"comp": 47,
+"season": "2026/2027",
+"round": "16",
+"round_ar": "الجولة 16",
+"stage": null,
+"kickoff_utc": "2026-12-20T16:30:00Z",
+"kickoff_uae": "2026-12-20T20:30:00+04:00",
+"time_tbd": false,
+"status": "scheduled",
+"status_detail": null,
+"minute": null,
+"score": null,
+"penalties": null,
+"home": {
+"id": 9825,
+"name": "Arsenal",
+"name_ar": "أرسنال",
+"logo": "https://images.fotmob.com/image_resources/logo/teamlogo/9825.png"
+},
+"away": {
+"id": 10260,
+"name": "Manchester United",
+"name_ar": "مانشستر يونايتد",
+"logo": "https://images.fotmob.com/image_resources/logo/teamlogo/10260.png"
+},
+"source": "fotmob",
+"comp_name_ar": "الدوري الإنجليزي الممتاز"
+},
+{
+"id": 5795569,
+"comp": 47,
+"season": "2026/2027",
+"round": "16",
+"round_ar": "الجولة 16",
+"stage": null,
+"kickoff_utc": "2026-12-21T20:00:00Z",
+"kickoff_uae": "2026-12-22T00:00:00+04:00",
+"time_tbd": false,
+"status": "scheduled",
+"status_detail": null,
+"minute": null,
+"score": null,
+"penalties": null,
+"home": {
+"id": 8455,
+"name": "Chelsea",
+"name_ar": "تشيلسي",
+"logo": "https://images.fotmob.com/image_resources/logo/teamlogo/8455.png"
+},
+"away": {
+"id": 10252,
+"name": "Aston Villa",
+"name_ar": "أستون فيلا",
+"logo": "https://images.fotmob.com/image_resources/logo/teamlogo/10252.png"
+},
+"source": "fotmob",
+"comp_name_ar": "الدوري الإنجليزي الممتاز"
+},
+{
+"id": 5795575,
+"comp": 47,
+"season": "2026/2027",
+"round": "17",
+"round_ar": "الجولة 17",
+"stage": null,
+"kickoff_utc": "2026-12-26T12:30:00Z",
+"kickoff_uae": "2026-12-26T16:30:00+04:00",
+"time_tbd": false,
+"status": "scheduled",
+"status_detail": null,
+"minute": null,
+"score": null,
+"penalties": null,
+"home": {
+"id": 10252,
+"name": "Aston Villa",
+"name_ar": "أستون فيلا",
+"logo": "https://images.fotmob.com/image_resources/logo/teamlogo/10252.png"
+},
+"away": {
+"id": 8463,
+"name": "Leeds United",
+"name_ar": "ليدز يونايتد",
+"logo": "https://images.fotmob.com/image_resources/logo/teamlogo/8463.png"
+},
+"source": "fotmob",
+"comp_name_ar": "الدوري الإنجليزي الممتاز"
+},
+{
+"id": 5795578,
+"comp": 47,
+"season": "2026/2027",
+"round": "17",
+"round_ar": "الجولة 17",
+"stage": null,
+"kickoff_utc": "2026-12-26T15:00:00Z",
+"kickoff_uae": "2026-12-26T19:00:00+04:00",
+"time_tbd": false,
+"status": "scheduled",
+"status_detail": null,
+"minute": null,
+"score": null,
+"penalties": null,
+"home": {
+"id": 8668,
+"name": "Everton",
+"name_ar": "إيفرتون",
+"logo": "https://images.fotmob.com/image_resources/logo/teamlogo/8668.png"
+},
+"away": {
+"id": 8472,
+"name": "Sunderland",
+"name_ar": "سندرلاند",
+"logo": "https://images.fotmob.com/image_resources/logo/teamlogo/8472.png"
+},
+"source": "fotmob",
+"comp_name_ar": "الدوري الإنجليزي الممتاز"
+},
+{
+"id": 5795579,
+"comp": 47,
+"season": "2026/2027",
+"round": "17",
+"round_ar": "الجولة 17",
+"stage": null,
+"kickoff_utc": "2026-12-26T15:00:00Z",
+"kickoff_uae": "2026-12-26T19:00:00+04:00",
+"time_tbd": false,
+"status": "scheduled",
+"status_detail": null,
+"minute": null,
+"score": null,
+"penalties": null,
+"home": {
+"id": 9879,
+"name": "Fulham",
+"name_ar": "فولهام",
+"logo": "https://images.fotmob.com/image_resources/logo/teamlogo/9879.png"
+},
+"away": {
+"id": 10204,
+"name": "Brighton & Hove Albion",
+"name_ar": "برايتون",
+"logo": "https://images.fotmob.com/image_resources/logo/teamlogo/10204.png"
+},
+"source": "fotmob",
+"comp_name_ar": "الدوري الإنجليزي الممتاز"
+},
+{
+"id": 5795581,
+"comp": 47,
+"season": "2026/2027",
+"round": "17",
+"round_ar": "الجولة 17",
+"stage": null,
+"kickoff_utc": "2026-12-26T15:00:00Z",
+"kickoff_uae": "2026-12-26T19:00:00+04:00",
+"time_tbd": false,
+"status": "scheduled",
+"status_detail": null,
+"minute": null,
+"score": null,
+"penalties": null,
+"home": {
+"id": 9902,
+"name": "Ipswich Town",
+"name_ar": "إبسويتش تاون",
+"logo": "https://images.fotmob.com/image_resources/logo/teamlogo/9902.png"
+},
+"away": {
+"id": 9937,
+"name": "Brentford",
+"name_ar": "برينتفورد",
+"logo": "https://images.fotmob.com/image_resources/logo/teamlogo/9937.png"
+},
+"source": "fotmob",
+"comp_name_ar": "الدوري الإنجليزي الممتاز"
+},
+{
+"id": 5795584,
+"comp": 47,
+"season": "2026/2027",
+"round": "17",
+"round_ar": "الجولة 17",
+"stage": null,
+"kickoff_utc": "2026-12-26T15:00:00Z",
+"kickoff_uae": "2026-12-26T19:00:00+04:00",
+"time_tbd": false,
+"status": "scheduled",
+"status_detail": null,
+"minute": null,
+"score": null,
+"penalties": null,
+"home": {
+"id": 8586,
+"name": "Tottenham Hotspur",
+"name_ar": "توتنهام",
+"logo": "https://images.fotmob.com/image_resources/logo/teamlogo/8586.png"
+},
+"away": {
+"id": 8678,
+"name": "AFC Bournemouth",
+"name_ar": "بورنموث",
+"logo": "https://images.fotmob.com/image_resources/logo/teamlogo/8678.png"
+},
+"source": "fotmob",
+"comp_name_ar": "الدوري الإنجليزي الممتاز"
+},
+{
+"id": 5795580,
+"comp": 47,
+"season": "2026/2027",
+"round": "17",
+"round_ar": "الجولة 17",
+"stage": null,
+"kickoff_utc": "2026-12-26T17:30:00Z",
+"kickoff_uae": "2026-12-26T21:30:00+04:00",
+"time_tbd": false,
+"status": "scheduled",
+"status_detail": null,
+"minute": null,
+"score": null,
+"penalties": null,
+"home": {
+"id": 8667,
+"name": "Hull City",
+"name_ar": "هال سيتي",
+"logo": "https://images.fotmob.com/image_resources/logo/teamlogo/8667.png"
+},
+"away": {
+"id": 8650,
+"name": "Liverpool",
+"name_ar": "ليفربول",
+"logo": "https://images.fotmob.com/image_resources/logo/teamlogo/8650.png"
+},
+"source": "fotmob",
+"comp_name_ar": "الدوري الإنجليزي الممتاز"
+},
+{
+"id": 5795583,
+"comp": 47,
+"season": "2026/2027",
+"round": "17",
+"round_ar": "الجولة 17",
+"stage": null,
+"kickoff_utc": "2026-12-26T20:00:00Z",
+"kickoff_uae": "2026-12-27T00:00:00+04:00",
+"time_tbd": false,
+"status": "scheduled",
+"status_detail": null,
+"minute": null,
+"score": null,
+"penalties": null,
+"home": {
+"id": 10261,
+"name": "Newcastle United",
+"name_ar": "نيوكاسل",
+"logo": "https://images.fotmob.com/image_resources/logo/teamlogo/10261.png"
+},
+"away": {
+"id": 8456,
+"name": "Manchester City",
+"name_ar": "مانشستر سيتي",
+"logo": "https://images.fotmob.com/image_resources/logo/teamlogo/8456.png"
+},
+"source": "fotmob",
+"comp_name_ar": "الدوري الإنجليزي الممتاز"
+}
+],
+"fmmap": {
+"8455": 106,
+"10260": 105,
+"8456": 110,
+"8650": 108,
+"9825": 104,
+"8668": 107,
+"8472": 117,
+"10252": 109,
+"10261": 116,
+"8586": 114,
+"9902": 9,
+"8463": 36,
+"10203": 29,
+"8669": 24,
+"9826": 10,
+"8667": 11,
+"8678": 50,
+"9879": 120,
+"9937": 63,
+"10204": 38
+}
+}

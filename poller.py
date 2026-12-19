@@ -35,6 +35,7 @@ from compute import awarded as AWARDED  # noqa: E402
 from compute.venues import Venues  # noqa: E402
 from sources import schema as S  # noqa: E402
 from sources import s365 as S365  # noqa: E402
+from sources import s365bridge as B365  # noqa: E402
 from sources.fotmob import FotMob  # noqa: E402
 from sources.http import Http, FetchError  # noqa: E402
 from sources.uaepl import UaePL  # noqa: E402
@@ -44,6 +45,8 @@ from timeutil import now_utc, parse_utc, iso, uae_date, UAE  # noqa: E402
 HTTP = Http()                     # module level: a warm Lambda container keeps the source cache
 HTTP365 = Http(timeout=6)         # 365Scores (Arab leagues FotMob lacks): short, so a slow answer never eats a live pass
 _NAMES = {"stamp": None, "data": None}
+_FMMAP = {"at": None, "map": None}      # v1/s365/fmmap.json (FotMob team id -> 365Scores team id), re-read once a day
+FM_PROBE_MINUTES = 10                   # while FotMob refuses us, its day list is asked again this often
 NATIONAL = 5789
 ARAB_NATIONAL = {c["fotmob_team"] for c in config.countries() if c.get("arab") and c.get("fotmob_team")}
 NOT_READY_RETRY = 30             # minutes: an analytics step whose inputs were not ready runs again this soon
@@ -150,6 +153,7 @@ class Poller:
             if k in self.st and self.role == "poller":
                 self.aux(k).update(self.st.pop(k))
         self.fixture_cache = {}
+        self._bridge = None
 
     def aux(self, name):
         """A side state file (state/<name>.json) loaded only by the chores that need it, saved if changed."""
@@ -288,10 +292,13 @@ class Poller:
         return ids
 
     def day_file(self, ymd, kind="hot"):
-        raw = self.fm.day_raw(ymd)
-        if not raw.get("leagues"):
-            raise S.Invalid(f"scoreboard {ymd} is empty")
+        raw, extra, source = self.day_list(ymd)
         matches = [m for m in self.fm.day_from_raw(raw) if self.tracked(m)]
+        if source != self.fm.name:
+            for m in matches:      # the bridge gave FotMob's ids: the rest of the row is the stored fixture's
+                f = next((f for f in self.fixtures(m["comp"]) if f.get("id") == m["id"]), None) or {}
+                m.update({k: f[k] for k in ("season", "stage", "group_id", "round", "round_ar", "penalties") if f.get(k) is not None},
+                         source=source)
         self.remember_schedule(matches)
         for m in matches:   # periods for prayer windows come from the detail we already hold
             p = self.st.get("periods", {}).get(str(m["id"]))
@@ -299,13 +306,134 @@ class Poller:
                 m["periods"] = p
         out = [self.enrich(m) for m in sorted(matches, key=lambda m: (m["kickoff_utc"] or "", m["comp"]))]
         self.store.put_json(f"day/{ymd}.json", {"date": ymd, "tz": "Asia/Dubai", "generated": iso(self.now()),
-                                                  "matches": out, "source": self.fm.name}, cache=kind)
+                                                  "matches": out, "source": source}, cache=kind)
         self.store.ok(f"day:{'today' if kind == 'hot' else 'other'}")
         try:
-            self.write_all(ymd, raw)                 # every match of the day, from the same request
+            self.write_all(ymd, raw, extra, source)  # every match of the day, from the same request
         except Exception as e:                       # the all-matches feed must never cost the tracked day file
             self.store.fail("all:" + ("today" if ymd == uae_date(self.now()) else "other"), f"{type(e).__name__}: {e}")
+        if source != self.fm.name:
+            try:
+                self.summary_match_files(out)
+            except Exception as e:
+                self.store.fail("match:summary", f"{type(e).__name__}: {e}")
         return out
+
+    # ------------------------------------------------------------------ FotMob out of reach: 365Scores (sources/s365bridge.py)
+    def bridge(self):
+        if self._bridge is None:
+            if _FMMAP["map"] is None or _age_min(_FMMAP["at"], self.now()) >= 1440:
+                _FMMAP.update(at=iso(self.now()), map=(self.store.get_json("s365/fmmap.json") or {}).get("map") or {})
+            self._bridge = B365.Bridge({k: v for k, v in B365.SITE_COMPS.items() if k in self.comp_ids}, _FMMAP["map"],
+                                       self.aux("s365_teams"), self.fixtures)
+        return self._bridge
+
+    def fm_down(self):
+        return bool(self.st.get("fm_down"))
+
+    def day_list(self, ymd):
+        """-> (the day in FotMob's day-list shape, the extra leagues of v1/all, the source's name). FotMob first; when it
+        refuses (401/403 on every feed since 2026-12-01) or fails three times running, st["fm_down"] is set, the day
+        comes from 365Scores through the bridge, and FotMob is asked again every FM_PROBE_MINUTES only."""
+        down = self.st.get("fm_down")
+        if not down or self.due("fm_probe", FM_PROBE_MINUTES):
+            try:
+                raw = self.fm.day_raw(ymd)
+                if not raw.get("leagues"):
+                    raise S.Invalid(f"scoreboard {ymd} is empty")
+                if down:
+                    self.note(f"FotMob answers again (refused since {down.get('since')})")
+                self.st.pop("fm_down", None)
+                self.st.pop("fm_fails", None)
+                self.store.ok("fotmob:day")
+                return raw, self.s365_day(ymd), self.fm.name
+            except CONVERT_ERRORS as e:
+                self.mark("fm_probe")
+                self.store.fail("fotmob:day", e)
+                self.st["fm_fails"] = self.st.get("fm_fails", 0) + 1
+                if not down and (getattr(e, "status", None) in (401, 403) or self.st["fm_fails"] >= 3):
+                    self.st["fm_down"] = {"since": iso(self.now())}
+                    self.note(f"FotMob refuses the day list ({e}): 365Scores takes over")
+        raw365 = B365.fetch_all(HTTP365, ymd)
+        if not (raw365 or {}).get("games"):
+            raise S.Invalid(f"365Scores day {ymd} is empty")
+        raw, world = self.bridge().day(raw365, self.cc_of)
+        self.store.ok("s365:all")
+        return raw, world, B365.NAME
+
+    def summary_match_files(self, matches):
+        """With FotMob's match detail out of reach, match/<id>.json keeps what its last fetch held and takes the status,
+        minute, score and kickoff of the list, so a match page is never behind the day list; a match with no file gets
+        the fixture summary (`minimal`). One read + one write per match and change (state/msum.json)."""
+        now = self.now()
+        seen = self.aux("msum")
+        for k in [k for k, v in seen.items() if (parse_utc(v[1]) or now) < now - timedelta(days=45)]:
+            del seen[k]
+        for m in matches:
+            mid = m.get("id")
+            if not mid:
+                continue
+            if not self.has_time(4):
+                break
+            sig = json.dumps([m.get("status"), m.get("minute"), m.get("score"), m.get("kickoff_utc")])
+            if (seen.get(str(mid)) or [None])[0] == sig:
+                continue
+            new = {k: m.get(k) for k in ("status", "status_detail", "minute", "score", "kickoff_utc", "kickoff_uae")}
+            doc = self.store.get_json(f"match/{mid}.json")
+            if doc is None:
+                doc = {**m, "minimal": True, "coverage": None, "periods": {}, "events": [], "lineups": None, "stats": [],
+                       "xg": None, "shotmap": None, "momentum": None, "highlights": None, "h2h": None}
+            elif all(doc.get(k) == v for k, v in new.items()):
+                seen[str(mid)] = [sig, m.get("kickoff_utc")]
+                continue
+            else:
+                doc = dict(doc, **new)
+                for k in ("period", "period_start", "period_base", "period_length"):     # FotMob's clock anchor is stale
+                    doc.pop(k, None)
+                if new["status"] != S.SCHEDULED:
+                    doc.pop("probs", None)
+            doc.update(generated=iso(now), summary_source=B365.NAME)
+            live = m.get("status") in S.LIVE_STATUSES or self._near_kickoff(m)
+            self.store.put_json(f"match/{mid}.json", doc, cache="hot" if live else "warm")
+            seen[str(mid)] = [sig, m.get("kickoff_utc")]
+
+    def comp_from_365(self, comp, live_now):
+        """A competition from 365Scores, in the shape refresh_comp() reads: the stored fixtures with today's statuses,
+        scores and kickoffs (a month back, a month ahead: longer windows answer empty), and the stored table with
+        365Scores' numbers. While one of its matches is live: four days around now, and the table as it is."""
+        cid = comp["id"]
+        br = self.bridge()
+        c365 = br.comp365[cid]
+        prev = self.store.get_json(f"comp/{cid}/fixtures.json") or {}
+        if not prev.get("matches"):
+            raise S.Invalid(f"competition {cid}: no stored fixtures to bring up to date")
+        self.fixture_cache.setdefault(cid, prev["matches"])
+        now = self.now().astimezone(UAE)
+        wins = [(now - timedelta(days=2), now + timedelta(days=2))] if live_now else \
+            [(now - timedelta(days=30), now), (now + timedelta(days=1), now + timedelta(days=30))]
+        games = []
+        for a, b in wins:
+            games += (B365.fetch_comp(HTTP365, c365, a, b) or {}).get("games") or []
+        fx, changed = br.patch_fixtures(cid, {"games": games})
+        for f in changed:
+            if f.get("status") != S.SCHEDULED:
+                f.pop("probs", None)
+        prev_st = self.store.get_json(f"comp/{cid}/standings.json")
+        st = None
+        if prev_st and not live_now:
+            try:
+                st = br.standings(prev_st, B365.fetch_standings(HTTP365, c365), fx)
+            except CONVERT_ERRORS as e:
+                self.store.fail(f"comp:{cid}:365-table", e)
+        open_rounds = [int(f["round"]) for f in fx if str(f.get("round") or "").isdigit() and f.get("status") in (S.SCHEDULED, *S.LIVE_STATUSES)]
+        meta = self.st.get("comp_meta", {}).get(str(cid)) or {}
+        try:
+            self.summary_match_files([f for f in changed if f.get("id")])
+        except Exception as e:
+            self.store.fail("match:summary", f"{cid}: {type(e).__name__}: {e}")
+        return {"competition": {"season": prev.get("season"), "name": meta.get("name"), "country": meta.get("country"),
+                                "next_round": str(min(open_rounds)) if open_rounds else prev.get("next_round")},
+                "matches": fx, "standings": st or prev_st, "table_kept": st is None, "teams": [], "n_changed": len(changed)}
 
     def write_live(self, today):
         now = self.now()
@@ -397,11 +525,13 @@ class Poller:
                 self.store.fail("s365:day", f"{ymd}: {e}")
             c[ymd] = ent
 
-    def write_all(self, ymd, raw):
+    def write_all(self, ymd, raw, extra=None, source=None):
         """v1/all/<ymd>.json from the day list already fetched for day/<ymd>.json (no extra FotMob request), and, for
         today and yesterday, v1/all/live.json (the live rows only, for 30-second polling)."""
         now = self.now()
-        doc = ALL.build(ymd, raw, self.names, self.comp_ids, self.comp_order, ARAB_NATIONAL, self.s365_day(ymd), now)
+        extra = self.s365_day(ymd) if extra is None else extra
+        doc = ALL.build(ymd, raw, self.names, self.comp_ids, self.comp_order, ARAB_NATIONAL, extra, now,
+                        sources=None if source in (None, self.fm.name) else [source])
         if not doc["n"]:
             raise S.Invalid(f"all {ymd}: no matches")
         today, yday = uae_date(now), uae_date(now - timedelta(days=1))
@@ -424,14 +554,13 @@ class Poller:
 
     def refresh_all(self, ymd):
         try:
-            raw = self.fm.day_raw(ymd)
-            if not raw.get("leagues"):
-                raise S.Invalid(f"scoreboard {ymd} is empty")
-            self.write_all(ymd, raw)
+            self.write_all(ymd, *self.day_list(ymd))
         except CONVERT_ERRORS as e:
             self.store.fail("all:" + ("today" if ymd == uae_date(self.now()) else "other"), e)
 
     def fetch_detail(self, mid, why):
+        if self.fm_down():           # no request, no failing step: day_list() notices when FotMob answers again
+            return None
         try:
             raw = self.fm.match_raw(mid)
             if isinstance(raw, dict) and raw.get("error") and not raw.get("general") and not raw.get("header"):
@@ -680,23 +809,37 @@ class Poller:
         cid = comp["id"]
         live_now = self.comp_due_minutes(cid) == 2
         raw, source, data = None, "fotmob", None
-        try:
-            raw = self.fm.league_raw(cid, comp.get("season"))
-            data = self.fm.competition_from_raw(comp, raw, with_leaders=not live_now)
-            if not data["matches"] and not data["standings"]:
-                raise S.Invalid(f"competition {cid} returned no matches and no table")
-            self.store.ok(f"comp:{cid}:fotmob")
-        except CONVERT_ERRORS as e:
-            self.store.fail(f"comp:{cid}:fotmob", e)
-            if comp.get("uaepl"):
-                try:
-                    data = self.up.competition(comp)
-                    source = "uaepl"
-                    self.store.ok(f"comp:{cid}:uaepl-fallback")
-                    self.note(f"comp {cid}: FotMob failed, used uaepl.ae")
-                except CONVERT_ERRORS as e2:
-                    self.store.fail(f"comp:{cid}:uaepl-fallback", e2)
+        if not self.fm_down():
+            try:
+                raw = self.fm.league_raw(cid, comp.get("season"))
+                data = self.fm.competition_from_raw(comp, raw, with_leaders=not live_now)
+                if not data["matches"] and not data["standings"]:
+                    raise S.Invalid(f"competition {cid} returned no matches and no table")
+                self.store.ok(f"comp:{cid}:fotmob")
+            except CONVERT_ERRORS as e:
+                raw, data = None, None
+                self.store.fail(f"comp:{cid}:fotmob", e)
+        if data is None and cid in self.bridge().comp365:      # before uaepl.ae: this one keeps FotMob's match ids
+            try:
+                data = self.comp_from_365(comp, live_now)
+                source = B365.NAME
+                self.store.ok(f"comp:{cid}:365")
+                if data["n_changed"]:
+                    self.note(f"comp {cid}: {data['n_changed']} fixtures brought up to date from 365Scores")
+            except CONVERT_ERRORS as e:
+                data = None
+                self.store.fail(f"comp:{cid}:365", e)
+        if data is None and comp.get("uaepl"):
+            try:
+                data = self.up.competition(comp)
+                source = "uaepl"
+                self.store.ok(f"comp:{cid}:uaepl-fallback")
+                self.note(f"comp {cid}: FotMob failed, used uaepl.ae")
+            except CONVERT_ERRORS as e2:
+                self.store.fail(f"comp:{cid}:uaepl-fallback", e2)
         if data is None:
+            if self.fm_down():
+                self.mark("comp", cid)       # nothing to ask until FotMob answers: not every minute
             return
         season = data["competition"].get("season")
         matches = data["matches"]
@@ -739,7 +882,7 @@ class Poller:
                             health_key=f"file:comp/{cid}/fixtures")
         # standings (+ magic numbers, last season at the same point)
         st = data["standings"]
-        if st:
+        if st and not data.get("table_kept"):
             if comp.get("kind") == "league" and comp.get("magic", True):
                 st["magic"] = MAGIC.magic_numbers(st, comp.get("matches_per_team"))
                 prev = self.aux("prev_season").get(str(cid))
