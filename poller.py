@@ -2233,6 +2233,12 @@ def handler(event, context):
     store = Store(S3Backend(os.environ["BUCKET"]))
     res = Poller(store, budget=budget).run()
     print(json.dumps(res))
+    # a run's objects (a million lists on a match day) hang in reference cycles until the collector's oldest generation
+    # runs, which it rarely does: warm containers climbed from 400 MB to the ceiling on 2026-12-19
+    import gc
+    gc.collect()
+    print(json.dumps({"kept": {"cache": [len(HTTP._cache), sum(len(v[1]) for v in HTTP._cache.values()) >> 10],
+                               "objects": len(gc.get_objects())}}))
     return res
 
 
