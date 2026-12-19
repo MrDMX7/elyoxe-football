@@ -146,7 +146,12 @@ def _poller(tmp_path, cap, monkeypatch, now=NOW):
     monkeypatch.setitem(P._FMMAP, "map", None)
     p.store.put_json("s365/fmmap.json", {"map": cap["fmmap"]}, cache="warm")
     p.store.put_json("comp/47/fixtures.json", {"comp": 47, "season": "2026/2027", "matches": cap["fixtures47"]}, cache="warm")
+    p.fm.page = _no_page                                                 # FotMob's pages refuse too, unless a test serves one
     return p
+
+
+def _no_page(path):
+    raise FetchError("https://www.fotmob.com" + path, "HTTP 403", 403)
 
 
 def _refused(calls):
@@ -172,7 +177,7 @@ def test_poller_day_comes_from_365_when_fotmob_refuses(tmp_path, cap, monkeypatc
     assert p.fm_down() and p.store.health["fotmob:day"]["ok"] is False and p.store.health["s365:all"]["ok"]
     page = p.store.get_json("match/5795567.json")
     assert page["minimal"] and page["events"] == [] and page["home"]["id"] == 9937
-    assert p.fetch_detail(1, "test") is None                              # not tied: no request while FotMob is out
+    assert p.fetch_detail(1, "live") is None                              # not tied: no request for a match in play
     assert p.aux("s365_games")["5795567"] == [4741949, "2026-12-19T12:30:00Z", 47]
 
     # the same minute again: FotMob is not asked (the probe is not due), nothing is rewritten
@@ -218,10 +223,9 @@ def test_poller_competition_comes_from_365(tmp_path, cap, monkeypatch):
     monkeypatch.setattr(B, "fetch_comp", lambda http, c365, a, b: asked.append(c365) or {"games": [g]})
     monkeypatch.setattr(B, "fetch_standings", lambda http, c365: {"standings": []})
     monkeypatch.setattr(B, "fetch_stats", lambda http, c365: {})
-    p.fm.league_raw = lambda *a, **k: 1 / 0                              # never asked while FotMob is out
     comp = next(c for c in p.comps if c["id"] == 47)
-    p.refresh_comp(comp)
-    assert asked == [7, 7]
+    p.refresh_comp(comp)                                                 # the page refuses: 365Scores
+    assert asked == [7, 7] and p.store.health["comp:47:fotmob"]["ok"] is False
     doc = p.store.get_json("comp/47/fixtures.json")
     f = next(f for f in doc["matches"] if f["id"] == 5795567)
     assert f["status"] == S.FINISHED and f["score"] == {"home": 2, "away": 1} and len(doc["matches"]) == len(cap["fixtures47"])
@@ -359,7 +363,6 @@ def _poller_match(tmp_path, cap, gcap, monkeypatch, asked):
     p.st["fm_down"] = {"since": "2026-12-01T09:06:00Z"}
     p.store.put_json("comp/47/players.json", {"comp": 47, "players": gcap["players"]}, cache="warm")
     p.aux("s365_games")["5795560"] = [4741956, "2026-12-14T20:00:00Z", 47]
-    p.fm.match_raw = lambda mid: 1 / 0                                   # never asked while FotMob is out
     monkeypatch.setattr(D, "fetch_game", lambda http, gid: asked.append(gid) or copy.deepcopy(gcap["game"]))
     monkeypatch.setattr(D, "fetch_game_stats", lambda http, gid: copy.deepcopy(gcap["stats"]))
     return p
@@ -441,20 +444,65 @@ def test_poller_live_detail_stamps_events_and_the_whistle(tmp_path, cap, gcap, m
     assert "push" not in p.store.health and "5795560" in p.ledger(47)["matches"] and "5795560" in p.st["repoll"]
 
 
-def test_backfill_asks_365_only_for_the_matches_it_tied(tmp_path, cap, gcap, monkeypatch):
+def test_match_detail_comes_from_the_fotmob_page_first(tmp_path, cap, gcap, monkeypatch, fx):
+    asked, pages = [], []
+    p = _poller_match(tmp_path, cap, gcap, monkeypatch, asked)
+    done, live = fx("fotmob_match_pl_xg.json"), fx("fotmob_match_live_ht_6052047.json")
+    p.fm.page = lambda path: pages.append(path) or {"/match/5795459": done, "/match/6052047": live, "/match/5795560": live}[path]
+    d = p.fetch_detail(5795459, "backfill")
+    assert d["status"] == S.FINISHED and pages == ["/match/5795459"] and asked == []
+    page = p.store.get_json("match/5795459.json")
+    assert page["source"] == "fotmob" and page["xg"] and p.store.health["match:backfill"]["ok"]
+
+    # a page that still reads as in play is behind: not written; 365Scores answers when it has the match
+    assert p.fetch_detail(6052047, "final") is None and p.store.get_json("match/6052047.json") is None
+    assert p.fetch_detail(5795560, "final")["status"] == S.FINISHED and asked == [4741956]
+    assert p.store.get_json("match/5795560.json")["source"] == B.NAME
+
+    # a match in play is never read from the page
+    pages.clear()
+    p.fetch_detail(5795560, "live")
+    assert pages == []
+
+
+def test_competition_comes_from_the_fotmob_page_unless_it_is_behind(tmp_path, cap, monkeypatch, fx):
+    p = _poller(tmp_path, cap, monkeypatch)
+    p.st["fm_down"] = {"since": "2026-12-01T09:06:00Z"}
+    asked, pages = [], []
+    monkeypatch.setattr(B, "fetch_comp", lambda http, c365, a, b: asked.append(c365) or {"games": []})
+    monkeypatch.setattr(B, "fetch_standings", lambda http, c365: {"standings": []})
+    monkeypatch.setattr(B, "fetch_stats", lambda http, c365: {})
+    raw = fx("fotmob_league_538.json")
+    p.fm.page = lambda path: pages.append(path) or raw
+    p.fm.player_stat_lists = lambda *a, **k: {}
+    p.up.fixtures = lambda comp: []                                      # uaepl.ae adds nothing here
+    comp = next(c for c in p.comps if c["id"] == 538)
+    p.refresh_comp(comp)
+    assert pages and pages[0].startswith("/leagues/538") and asked == []
+    assert p.store.health["comp:538:fotmob"]["ok"] and len(p.store.get_json("comp/538/fixtures.json")["matches"]) == 42
+
+    # one of its matches reads as not started after its kickoff: the page is behind, 365Scores' fixtures stay
+    assert not p.page_behind(p.store.get_json("comp/538/fixtures.json")["matches"])
+    assert p.page_behind([{"status": S.SCHEDULED, "kickoff_utc": "2026-12-19T08:00:00Z"}])
+    assert p.page_behind([{"status": S.HALFTIME, "kickoff_utc": None}])
+    assert not p.page_behind([{"status": S.SCHEDULED, "kickoff_utc": "2026-12-19T10:00:00Z"}, {"status": S.FINISHED, "kickoff_utc": "2026-12-19T08:00:00Z"}])
+
+
+def test_backfill_asks_the_page_for_every_match_and_365_for_the_ones_it_tied(tmp_path, cap, gcap, monkeypatch):
     asked = []
     p = _poller_match(tmp_path, cap, gcap, monkeypatch, asked)
     fx = [dict(f, status=S.FINISHED, score={"home": 1, "away": 0}) if f["id"] in (5795560, 5795567) else f for f in cap["fixtures47"]]
     p.store.put_json("comp/47/fixtures.json", {"comp": 47, "season": "2026/2027", "matches": fx}, cache="warm")
     p.st["dormant"] = {"47": False}
-    # three failures counted while no source answered do not rest the match now that 365Scores has it
+    # three failures counted while no source answered do not rest the match now that the page and 365Scores are read
     p.st["backfill_bad"] = {"5795560": {"n": 9, "at": "2026-12-19T08:00:00Z"}}
-    assert p.backfill(6) == 1 and asked == [4741956]                     # 5795567 is not tied: not asked, no slot
-    assert "5795560" in p.ledger(47)["matches"] and "5795560" not in p.st["backfill_bad"] and "5795567" not in p.st["backfill_bad"]
+    assert p.backfill(6) == 2 and asked == [4741956]                     # 5795567: the page refuses and it is not tied
+    assert "5795560" in p.ledger(47)["matches"] and "5795560" not in p.st["backfill_bad"]
+    assert p.st["backfill_bad"]["5795567"]["n"] == 1
 
     # a ledger row whose goals have no player id (written before the squads were read from the ledger): one more look
     p.ledger(47)["matches"]["5795560"]["goals"][0]["player"] = None
-    assert p.backfill(6) == 1 and asked == [4741956] * 2 and p.st["s365_redo"].keys() == {"5795560"}
+    assert p.backfill(6) == 2 and asked == [4741956] * 2 and p.st["s365_redo"].keys() == {"5795560"}
     assert all(g["player"] for g in p.ledger(47)["matches"]["5795560"]["goals"] if g["type"] != "own_goal")
     p.ledger(47)["matches"]["5795560"]["goals"][0]["player"] = None      # still unknown after that look: left alone
-    assert p.backfill(6) == 0 and asked == [4741956] * 2
+    assert p.backfill(6) == 1 and asked == [4741956] * 2

@@ -7,6 +7,8 @@
   FotMob nothing. `min_ttl` lets a caller ask for at least that much reuse.
 * data.fotmob.com answers gzip even when not asked; bodies are un-gzipped by magic bytes.
 * Every call is counted per host (for health.json and the cost model).
+* A refusal of FotMob's JSON feeds backs off those feeds only: its public pages (sources/fotmob.py reads the same data out
+  of them) keep answering, so the back-off is kept per host and kind ("www.fotmob.com/api").
 """
 import gzip, json, re, time, urllib.error, urllib.request
 from urllib.parse import urlparse
@@ -42,7 +44,9 @@ class Http:
         m = _MAXAGE.findall(cc)
         return min(int(x) for x in m) if m else 0
 
-    def get_bytes(self, url, headers=None, min_ttl=0) -> bytes:
+    def get_bytes(self, url, headers=None, min_ttl=0, max_ttl=None, shrink=None) -> bytes:
+        """`shrink` cuts the body down to what the caller reads before it is kept (a 1 MB page -> its 130 KB of data);
+        `max_ttl` caps the reuse the source allows (its pages say an hour)."""
         now = self.clock()
         if len(self._cache) > 20:   # a warm container lives for hours: drop expired bodies (memory)
             for k in [k for k, v in self._cache.items() if v[0] <= now]:
@@ -51,7 +55,8 @@ class Http:
         if hit and hit[0] > now:
             return hit[1]
         host = urlparse(url).netloc
-        bo = self.backoff.get(host)
+        bkey = host + "/api" if "/api/" in url else host
+        bo = self.backoff.get(bkey)
         if bo and bo[0] > now:      # rate-limited or refused: no request, the caller keeps its last good file
             self.failed[host] = self.failed.get(host, 0) + 1
             raise FetchError(url, f"backing off {host} for {bo[0] - now:.0f} s after a 429/403", 429)
@@ -69,18 +74,22 @@ class Http:
                     ttl = self._ttl(r.headers)
                 if body[:2] == b"\x1f\x8b":
                     body = gzip.decompress(body)
+                if shrink:
+                    body = shrink(body)
                 ttl = max(ttl, min_ttl)
+                if max_ttl is not None:
+                    ttl = min(ttl, max_ttl)
                 if ttl > 0:
                     self._cache[url] = (self.clock() + ttl, body)
                 self.ok[host] = self.ok.get(host, 0) + 1
-                self.backoff.pop(host, None)
+                self.backoff.pop(bkey, None)
                 return body
             except urllib.error.HTTPError as e:
                 last = FetchError(url, f"HTTP {e.code}", e.code)
                 if e.code == 429 or (e.code == 403 and any(k in url for k in CORE_FEEDS)):
-                    prev = (self.backoff.get(host) or (0, 0))[1]
+                    prev = (self.backoff.get(bkey) or (0, 0))[1]
                     secs = min(600, max(60, 2 * prev))           # 60 s, 120 s ... 10 min
-                    self.backoff[host] = (self.clock() + secs, secs)
+                    self.backoff[bkey] = (self.clock() + secs, secs)
                 if e.code < 500:
                     break
             except Exception as e:  # timeout, DNS, reset
@@ -90,8 +99,8 @@ class Http:
         self.failed[host] = self.failed.get(host, 0) + 1
         raise last
 
-    def get_json(self, url, headers=None, min_ttl=0):
-        body = self.get_bytes(url, headers, min_ttl)
+    def get_json(self, url, headers=None, min_ttl=0, max_ttl=None, shrink=None):
+        body = self.get_bytes(url, headers, min_ttl, max_ttl, shrink)
         try:
             return json.loads(body)
         except ValueError as e:

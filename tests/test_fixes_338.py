@@ -254,7 +254,7 @@ def test_http_backs_off_after_429():
             h.get_bytes("https://www.fotmob.com/api/data/matches?date=20260927")
         except H.FetchError:
             pass
-        assert len(calls) == 2 and h.backoff["www.fotmob.com"][1] == 120        # doubled
+        assert len(calls) == 2 and h.backoff["www.fotmob.com/api"][1] == 120        # doubled
         calls.clear()
 
         def forbid(req, timeout):

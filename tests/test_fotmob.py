@@ -121,3 +121,53 @@ def test_event_ids_stable_and_unique(fx):
     d2 = FotMob().match_from_raw(raw)
     assert set(ids) <= {e["event_id"] for e in d2["events"]} | {e["event_id"] for e in d["events"]}
     assert {e["event_id"] for e in d2["events"] if e["type"] == "goal"} == {e["event_id"] for e in d["events"] if e["type"] == "goal"}
+
+
+def test_a_refused_feed_is_read_from_the_page(fx):
+    """2026-12-01: the JSON feeds answer 403 TURNSTILE_SILENT; the page carries the same object in __NEXT_DATA__."""
+    import json, urllib.error, urllib.request
+    from sources import http as H
+    from sources.fotmob import page_props
+    raw = fx("fotmob_match_pl_xg.json")
+    html = ('<html><script id="__NEXT_DATA__" type="application/json">'
+            + json.dumps({"props": {"pageProps": {**raw, "nav": 1}}}) + "</script></html>").encode()
+    assert json.loads(page_props(html))["general"]["matchId"] == raw["general"]["matchId"] and page_props(b"<html>") == b"{}"
+    calls = []
+
+    class R:
+        headers = {"cache-control": "public, max-age=3600"}
+        def __init__(self, body): self.body = body
+        def read(self): return self.body
+        def __enter__(self): return self
+        def __exit__(self, *a): return False
+
+    def urlopen(req, timeout=None):
+        u = req.full_url
+        calls.append(u)
+        if "/api/data/" in u:
+            raise urllib.error.HTTPError(u, 403, "Forbidden", {}, None)
+        if "/match/1?" in u:
+            raise urllib.error.HTTPError(u, 404, "Not Found", {}, None)
+        return R(html if "/match/" in u else b"<html></html>")
+
+    old, urllib.request.urlopen = urllib.request.urlopen, urlopen
+    try:
+        t = [0.0]
+        fm = FotMob(H.Http(clock=lambda: t[0]))
+        d = fm.match(5795459)
+        assert d["status"] == "finished" and fm.pages and len(calls) == 2 and "/match/5795459?t=" in calls[1]
+        assert fm.http.backoff.keys() == {"www.fotmob.com/api"}           # the feeds rest, the pages do not
+        fm.match(5795459)
+        assert len(calls) == 2                                           # reused: the page's data, not its megabyte
+        assert len(next(iter(fm.http._cache.values()))[1]) < len(html)
+        t[0] = 301.0
+        fm.match(5795459)
+        assert len(calls) == 3 and "/api/" not in calls[2]               # five minutes, not the page's hour; no feed asked
+        assert fm.match_raw(1) == {"error": True, "message": "Data not found"}
+        try:
+            fm.team_raw(8650)
+            assert False
+        except H.FetchError as e:
+            assert "no data" in str(e)
+    finally:
+        urllib.request.urlopen = old

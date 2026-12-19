@@ -14,18 +14,42 @@ Traps handled here:
   * liveTime.short carries U+200E marks and a curly apostrophe ("16‎’‎").
   * substitution swap = [player in, player out].
   * group tournaments have `table[0].data.composite` with `tables[]` instead of `table`.
+
+Since 2026-12-01 the JSON feeds answer 403 {"code": "TURNSTILE_SILENT"} to anything that is not a person's browser. The
+public pages still carry the same objects, server-rendered in <script id="__NEXT_DATA__"> (props.pageProps):
+  /match/N          pageProps                      = matchDetails (+ a few keys); 404 = «Data not found»
+  /leagues/N        pageProps                      = leagues (?season= works too)
+  /teams/N          pageProps.fallback["team-N"]   = teams
+  /players/N        pageProps.data                 = playerData
+A refused feed (401/403) switches this adapter to the pages (`pages`), until the poller sees the day list answer again;
+the day list itself has no page (the home page renders it in the browser), so it stays with 365Scores meanwhile.
+The pages are cached for an hour at FotMob's edge: a `t=<minute>` query asks for a fresh render, or a match that ended
+ten minutes ago would still read as live.
 """
-import re
+import json, re, time
 from urllib.parse import quote
 
 from compute import goal_how as GH
 from timeutil import parse_utc, parse_fotmob_local, iso, kickoff_pair
 from . import schema as S
 from .base import Source
-from .http import Http
+from .http import Http, FetchError
 
 API = "https://www.fotmob.com/api/data"
 TRANSLATIONS = "https://www.fotmob.com/api/translationmapping?locale=ar"
+SITE = "https://www.fotmob.com"
+_NEXT_DATA = re.compile(rb'<script id="__NEXT_DATA__"[^>]*>(.*?)</script>', re.S)
+PAGE_TTL = 300                          # seconds a page's data is reused inside one warm container
+
+
+def page_props(body: bytes) -> bytes:
+    """A FotMob page -> its props.pageProps as JSON bytes (b"{}" when the page carries none)."""
+    m = _NEXT_DATA.search(body)
+    try:
+        pp = (json.loads(m.group(1)).get("props") or {}).get("pageProps") if m else None
+    except ValueError:
+        pp = None
+    return json.dumps(pp if isinstance(pp, dict) else {}, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
 
 
 def _clean_minute(s):
@@ -167,6 +191,26 @@ class FotMob(Source):
     def __init__(self, http: Http | None = None, names: dict | None = None):
         self.http = http or Http()
         self.names = names or {"teams": {}, "competitions": {}, "countries": {}}
+        self.pages = False              # True: the JSON feeds refuse us, read the public pages instead
+
+    # ---------- the feed, or the page that carries the same object ----------
+    def page(self, path):
+        url = f"{SITE}{path}{'&' if '?' in path else '?'}t={int(time.time() // 60)}"
+        return self.http.get_json(url, headers={"Accept": "text/html,application/xhtml+xml,*/*;q=0.8"},
+                                  max_ttl=PAGE_TTL, shrink=page_props)
+
+    def _raw(self, feed, path, pick, min_ttl=0):
+        if not self.pages:
+            try:
+                return self.http.get_json(f"{API}/{feed}", min_ttl=min_ttl)
+            except FetchError as e:
+                if e.status not in (401, 403):
+                    raise
+                self.pages = True
+        raw = pick(self.page(path))
+        if not isinstance(raw, dict) or not raw:
+            raise FetchError(SITE + path, "the page carries no data")
+        return raw
 
     # ---------- helpers ----------
     def _team(self, tid, name):
@@ -224,10 +268,9 @@ class FotMob(Source):
 
     # ---------- competition ----------
     def league_raw(self, comp_id, season=None):
-        url = f"{API}/leagues?id={int(comp_id)}"
-        if season:
-            url += "&season=" + quote(season, safe="")
-        return self.http.get_json(url)
+        q = "season=" + quote(season, safe="") if season else ""
+        return self._raw(f"leagues?id={int(comp_id)}{'&' + q if q else ''}", f"/leagues/{int(comp_id)}{'?' + q if q else ''}",
+                         lambda pp: pp if pp.get("details") else None)
 
     def competition(self, comp: dict, with_leaders=True) -> dict:
         raw = self.league_raw(comp["id"], comp.get("season"))
@@ -375,7 +418,13 @@ class FotMob(Source):
 
     # ---------- match detail ----------
     def match_raw(self, match_id):
-        return self.http.get_json(f"{API}/matchDetails?matchId={int(match_id)}")
+        try:
+            return self._raw(f"matchDetails?matchId={int(match_id)}", f"/match/{int(match_id)}",
+                             lambda pp: pp if pp.get("general") or pp.get("header") else None)
+        except FetchError as e:
+            if self.pages and e.status == 404:      # the page of a match FotMob keeps no data for
+                return {"error": True, "message": "Data not found"}
+            raise
 
     def match(self, match_id):
         return self.match_from_raw(self.match_raw(match_id))
@@ -608,7 +657,8 @@ class FotMob(Source):
 
     # ---------- team ----------
     def team_raw(self, team_id):
-        return self.http.get_json(f"{API}/teams?id={int(team_id)}")
+        return self._raw(f"teams?id={int(team_id)}", f"/teams/{int(team_id)}",
+                         lambda pp: (pp.get("fallback") or {}).get(f"team-{int(team_id)}"))
 
     def team(self, team_id):
         return self.team_from_raw(self.team_raw(team_id))
@@ -711,7 +761,8 @@ class FotMob(Source):
 
     def player(self, player_id):
         """Player card: nationality, club, main-league season stats (used for UAE players abroad)."""
-        raw = self.http.get_json(f"{API}/playerData?id={int(player_id)}", min_ttl=3600)
+        raw = self._raw(f"playerData?id={int(player_id)}", f"/players/{int(player_id)}",
+                        lambda pp: pp.get("data") or (pp.get("fallback") or {}).get(f"player:{int(player_id)}"), min_ttl=3600)
         info = {i.get("translationKey"): i for i in raw.get("playerInformation") or []}
         ctry = info.get("country_sentencecase") or {}
         pt = raw.get("primaryTeam") or {}

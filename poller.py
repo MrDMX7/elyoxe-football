@@ -47,6 +47,7 @@ HTTP = Http()                     # module level: a warm Lambda container keeps 
 HTTP365 = Http(timeout=6)         # 365Scores (Arab leagues FotMob lacks): short, so a slow answer never eats a live pass
 _NAMES = {"stamp": None, "data": None}
 _FMMAP = {"at": None, "map": None}      # v1/s365/fmmap.json (FotMob team id -> 365Scores team id), re-read once a day
+PAGES_SINCE = "2026-12-19T13:00:00Z"    # FotMob's pages read from here on (sources/fotmob.py)
 FM_PROBE_MINUTES = 10                   # while FotMob refuses us, its day list is asked again this often
 NATIONAL = 5789
 ARAB_NATIONAL = {c["fotmob_team"] for c in config.countries() if c.get("arab") and c.get("fotmob_team")}
@@ -418,13 +419,18 @@ class Poller:
                 "matches": pair["matches"]}
 
     def fm_down(self):
-        return bool(self.st.get("fm_down"))
+        down = bool(self.st.get("fm_down"))
+        if down:
+            self.fm.pages = True     # its pages stand in for the feeds (sources/fotmob.py): no feed is asked meanwhile
+        return down
 
     def day_list(self, ymd):
         """-> (the day in FotMob's day-list shape, the extra leagues of v1/all, the source's name). FotMob first; when it
         refuses (401/403 on every feed since 2026-12-01) or fails three times running, st["fm_down"] is set, the day
-        comes from 365Scores through the bridge, and FotMob is asked again every FM_PROBE_MINUTES only."""
+        comes from 365Scores through the bridge, and FotMob is asked again every FM_PROBE_MINUTES only. Meanwhile its
+        public pages stand in for the other feeds (`fm.pages`: competitions, finished and coming matches, teams, players)."""
         down = self.st.get("fm_down")
+        self.fm.pages = bool(down)
         if not down or self.due("fm_probe", FM_PROBE_MINUTES):
             try:
                 raw = self.fm.day_raw(ymd)
@@ -434,6 +440,7 @@ class Poller:
                     self.note(f"FotMob answers again (refused since {down.get('since')})")
                 self.st.pop("fm_down", None)
                 self.st.pop("fm_fails", None)
+                self.fm.pages = False
                 self.store.ok("fotmob:day")
                 return raw, self.s365_day(ymd), self.fm.name
             except CONVERT_ERRORS as e:
@@ -442,6 +449,7 @@ class Poller:
                 self.st["fm_fails"] = self.st.get("fm_fails", 0) + 1
                 if not down and (getattr(e, "status", None) in (401, 403) or self.st["fm_fails"] >= 3):
                     self.st["fm_down"] = {"since": iso(self.now())}
+                    self.fm.pages = True
                     self.note(f"FotMob refuses the day list ({e}): 365Scores takes over")
         raw365 = B365.fetch_all(HTTP365, ymd)
         if not (raw365 or {}).get("games"):
@@ -691,10 +699,16 @@ class Poller:
 
     def fetch_detail(self, mid, why):
         raw = None
-        if self.fm_down():           # no FotMob request, no failing step: day_list() notices when it answers again
-            d = self.detail_365(mid, why)
-            if d is None:
-                return None
+        if self.fm_down():
+            # FotMob's feeds refuse and its pages answer, minutes behind a match in play: a live match is 365Scores',
+            # anything else the page's, with 365Scores behind it
+            got = None if why == "live" else self.detail_page(mid, why)
+            if got:
+                d, raw = got
+            else:
+                d = self.detail_365(mid, why)
+                if d is None:
+                    return None
         else:
             d = self.detail_fotmob(mid, why)
             if d is None:
@@ -710,6 +724,27 @@ class Poller:
         if raw is not None and d.get("venue"):
             self.st.setdefault("venue_fm", {})[str(mid)] = {k: d["venue"].get(k) for k in ("name", "city", "lat", "lon")}
         return self.publish_detail(d, why)
+
+    def detail_page(self, mid, why):
+        """The detail from FotMob's match page; None when the page is behind what we know: it still reads as in play
+        (a live match is not asked here), or as not started for a match that ended."""
+        got = self.detail_fotmob(mid, why)
+        if got and (got[0]["status"] in S.LIVE_STATUSES or
+                    (got[0]["status"] == S.SCHEDULED and why in ("final", "repoll", "backfill", "audit"))):
+            return None
+        return got
+
+    def page_behind(self, matches):
+        """True when a competition read from FotMob's page shows a match in play, or one not started after its kickoff:
+        the page lags, the stored fixtures brought up to date from 365Scores are nearer the truth."""
+        now = self.now()
+        for m in matches:
+            if m.get("status") in S.LIVE_STATUSES:
+                return True
+            ko = parse_utc(m.get("kickoff_utc"))
+            if m.get("status") == S.SCHEDULED and ko and ko <= now <= ko + timedelta(hours=4):
+                return True
+        return False
 
     def detail_fotmob(self, mid, why):
         try:
@@ -958,13 +993,17 @@ class Poller:
         cid = comp["id"]
         live_now = self.comp_due_minutes(cid) == 2
         raw, source, data = None, "fotmob", None
-        if not self.fm_down():
+        pages = self.fm_down()       # FotMob's page then: not for a competition 365Scores follows while it is in play
+        in365 = pages and cid in self.bridge().comp365
+        if not (in365 and live_now):
             try:
                 raw = self.fm.league_raw(cid, comp.get("season"))
                 data = self.fm.competition_from_raw(comp, raw, with_leaders=not live_now)
                 if not data["matches"] and not data["standings"]:
                     raise S.Invalid(f"competition {cid} returned no matches and no table")
                 self.store.ok(f"comp:{cid}:fotmob")
+                if in365 and self.page_behind(data["matches"]):
+                    raw, data = None, None
             except CONVERT_ERRORS as e:
                 raw, data = None, None
                 self.store.fail(f"comp:{cid}:fotmob", e)
@@ -1328,12 +1367,11 @@ class Poller:
         # competitions in play first, then the dormant ones (seen at least once): their finished matches had no page at all
         # (audit 2026-09-30: 1,575 of 4,124 finished matches, the World Cup 2026 and the President's Cup among them)
         order = [c for c in order if dormant.get(str(c)) is False] + [c for c in order if dormant.get(str(c)) is True]
-        via365 = self.s365_games() if self.fm_down() else None      # FotMob out: only what 365Scores can answer for
-        if via365 is not None and not via365:
-            return 0
-        # details written before the squads came from the ledger too (12-19) have goals with no player id: one more look each
+        # details written from 365Scores before the squads came from the ledger too (12-19) have goals with no player id:
+        # one more look each (FotMob's page answers first now, and names every scorer)
+        tied = self.s365_games() if self.fm_down() else {}
         redo = self.st.setdefault("s365_redo", {})
-        for k in [k for k in redo if via365 is None or k not in via365]:
+        for k in [k for k in redo if k not in tied]:
             del redo[k]
         for cid in order:
             fx = self.fixture_cache.get(cid)
@@ -1344,15 +1382,12 @@ class Poller:
                 if not (m.get("id") and m["status"] == S.FINISHED):
                     continue
                 e = have.get(str(m["id"])) or {}
-                again = bool(via365 and str(m["id"]) in via365 and str(m["id"]) not in redo
+                again = bool(str(m["id"]) in tied and str(m["id"]) not in redo
                              and any(g.get("player") is None for g in e.get("goals") or []))
                 if e.get("v", 1) < SEASON.LEDGER_VERSION or again:
                     b = bad.get(str(m["id"])) or {}
-                    if via365:
-                        if str(m["id"]) not in via365:
-                            continue                # 365Scores has not tied it: nothing to ask, and no slot spent on it
-                        if b.get("src") != B365.NAME:
-                            b = {}                  # the failures counted while no source answered are not this source's
+                    if b.get("at", "") < PAGES_SINCE:
+                        b = {}                      # failures counted while no source answered (12-01 to 12-19)
                     if (b.get("n", 0) >= 3 and _age_min(b.get("at"), self.now()) < 1440) or str(m["id"]) in gone:
                         continue
                     if n >= limit or not self.has_time(5):
@@ -1360,7 +1395,7 @@ class Poller:
                     if again:
                         redo[str(m["id"])] = iso(self.now())
                     if self.fetch_detail(m["id"], "backfill") is None and str(m["id"]) not in gone:
-                        bad[str(m["id"])] = {"n": b.get("n", 0) + 1, "at": iso(self.now()), **({"src": B365.NAME} if via365 else {})}
+                        bad[str(m["id"])] = {"n": b.get("n", 0) + 1, "at": iso(self.now())}
                     else:
                         bad.pop(str(m["id"]), None)
                     n += 1
