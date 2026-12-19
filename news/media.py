@@ -1803,9 +1803,10 @@ def load_names(store, cfg_national, cache_dir=None):
     cache_dir = cache_dir or os.path.join(HERE, ".cache")
     fp = os.path.join(cache_dir, "fm_names_ar.json")
     try:
-        if not os.path.exists(fp) or time.time() - os.path.getmtime(fp) > 86400:
+        # an empty map is never kept for the day: the one of 2026-12-18 rode the runs' state and no goal clip named its scorer
+        if not os.path.exists(fp) or time.time() - os.path.getmtime(fp) > 86400 or os.path.getsize(fp) < 1000:
             got = store.get_json("history/fm/names_ar.json")
-            if got:
+            if got and got.get("players"):
                 os.makedirs(cache_dir, exist_ok=True)
                 with open(fp, "w", encoding="utf-8", newline="\n") as f:
                     json.dump({"teams": got.get("teams") or {}, "players": got.get("players") or {}}, f, ensure_ascii=False)
