@@ -75,6 +75,14 @@ def ar(i, fb):
     return PARTS.get(str(i)) or fb
 
 
+def arabic_map(parts, team_ids, player_ids):
+    """FotMob's Arabic names of our clubs and players. The ids are the ones the site knows, not the ones this run managed to
+    fetch: on 2026-12-18 FotMob refused every club and player, the map was written empty, and the goal clips lost the
+    spellings the broadcasters use («هارفي بارنز»)."""
+    pick = lambda ids: {str(i): parts[str(i)] for i in ids if str(i) in parts}
+    return {"teams": pick(team_ids), "players": pick(player_ids)}
+
+
 def team_card(raw, tt):
     h, ov = raw.get("history") or {}, raw.get("overview") or {}
     tro = []
@@ -182,12 +190,13 @@ def main(argv=None):
                     except Exception as e:           # one odd record never stops the other 20,000
                         print("skip player", pid, type(e).__name__, str(e)[:80])
         print(f"{len(bios)} players fetched ({round(time.time() - t0)}s)")
-    names = {"teams": {str(i): parts[str(i)] for i in cards if str(i) in parts}, "players": {str(p): parts[str(p)] for p in bios if str(p) in parts},
-             "comps": tt, "countries": tm.get("CountryCodes") or {}}
+    known = set(bios) | set((store.get_json("history/fm/players.json") or {}).get("players") or {})
+    names = dict(arabic_map(parts, ids, known), comps=tt, countries=tm.get("CountryCodes") or {})
     print(f"Arabic from FotMob: {len(names['teams'])} clubs, {len(names['players'])} players, {len(tt)} competitions")
     if a.upload:
         compact = {i: {k: c[k] for k in ("trophies", "venue", "colors", "country")} | {"ranks_n": len(c["ranks"]), "coaches_n": len(c["coaches"])} for i, c in cards.items()}
-        store.put_json("history/fm/teams.json", {"generated": date.today().isoformat(), "teams": compact, "source": "FotMob"}, cache="warm")
+        if cards:                      # FotMob refusing every club (2026-12-18) must not empty the file
+            store.put_json("history/fm/teams.json", {"generated": date.today().isoformat(), "teams": compact, "source": "FotMob"}, cache="warm")
         for i, c in cards.items():
             store.put_json(f"history/fm/team/{i}.json", {"team": i, "ranks": c["ranks"], "coaches": c["coaches"], "transfers": c["transfers"], "source": "FotMob"}, cache="warm")
         if bios:
@@ -195,7 +204,10 @@ def main(argv=None):
         if bios and not a.bios_only:
             with ThreadPoolExecutor(8) as ex:
                 list(ex.map(lambda kv: store.put_json(f"player/{kv[0]}/profile.json", dict(kv[1], player=kv[0], source="FotMob"), cache="warm"), profiles.items()))
-        store.put_json("history/fm/names_ar.json", dict(names, generated=date.today().isoformat(), source="FotMob Arabic site mapping"), cache="warm")
+        if names["teams"] and names["players"]:
+            store.put_json("history/fm/names_ar.json", dict(names, generated=date.today().isoformat(), source="FotMob Arabic site mapping"), cache="warm")
+        else:
+            print("names_ar.json kept as it is: the map came back empty")
         print("uploaded")
     return 0
 
