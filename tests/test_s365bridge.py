@@ -383,6 +383,23 @@ def test_poller_match_detail_comes_from_365(tmp_path, cap, gcap, monkeypatch):
     assert p.fetch_detail(5795560, "backfill") is None and asked == [4741956]
 
 
+def test_squads_without_players_file_come_from_the_ledger_and_the_club_squad(tmp_path, cap, gcap, monkeypatch):
+    # a cup has no comp/<id>/players.json: 54 goals of 54 came without a player id (12-19)
+    p = _poller_match(tmp_path, cap, gcap, monkeypatch, [])
+    p.store.put_json("comp/47/players.json", {"comp": 47, "players": {}}, cache="warm")
+    f = gcap["fixture"]
+    home, away = f["home"]["id"], f["away"]["id"]
+    rows = {side: [(int(pid), r["name"]) for pid, r in gcap["players"].items() if r["team"] == tid]
+            for side, tid in (("home", home), ("away", away))}
+    p.ledger(47)["matches"]["1"] = {"v": 4, "players": {str(pid): [name, None, home] for pid, name in rows["home"]}}
+    p.aux("squads")[str(away)] = [{"group": "all", "players": [{"id": pid, "name": name} for pid, name in rows["away"]]}]
+    sq = p.squads_365(47, f)
+    assert sorted(sq["home"]) == sorted(rows["home"]) and sorted(sq["away"]) == sorted(rows["away"])
+    d = p.fetch_detail(5795560, "backfill")
+    goals = [e for e in d["events"] if e["type"] in ("goal", "penalty_goal")]
+    assert goals and all(e["player"]["id"] for e in goals)
+
+
 def test_poller_match_detail_survives_the_statistics_failing(tmp_path, cap, gcap, monkeypatch):
     p = _poller_match(tmp_path, cap, gcap, monkeypatch, [])
 
@@ -434,3 +451,10 @@ def test_backfill_asks_365_only_for_the_matches_it_tied(tmp_path, cap, gcap, mon
     p.st["backfill_bad"] = {"5795560": {"n": 9, "at": "2026-12-19T08:00:00Z"}}
     assert p.backfill(6) == 1 and asked == [4741956]                     # 5795567 is not tied: not asked, no slot
     assert "5795560" in p.ledger(47)["matches"] and "5795560" not in p.st["backfill_bad"] and "5795567" not in p.st["backfill_bad"]
+
+    # a ledger row whose goals have no player id (written before the squads were read from the ledger): one more look
+    p.ledger(47)["matches"]["5795560"]["goals"][0]["player"] = None
+    assert p.backfill(6) == 1 and asked == [4741956] * 2 and p.st["s365_redo"].keys() == {"5795560"}
+    assert all(g["player"] for g in p.ledger(47)["matches"]["5795560"]["goals"] if g["type"] != "own_goal")
+    p.ledger(47)["matches"]["5795560"]["goals"][0]["player"] = None      # still unknown after that look: left alone
+    assert p.backfill(6) == 0 and asked == [4741956] * 2

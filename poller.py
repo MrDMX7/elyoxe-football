@@ -342,14 +342,29 @@ class Poller:
         return games
 
     def squads_365(self, cid, f):
-        """{"home"|"away": [(FotMob player id, Latin name)]} for a fixture, from comp/<id>/players.json (one read a run)."""
+        """{"home"|"away": [(FotMob player id, Latin name)]} for a fixture: comp/<id>/players.json (one read a run), the
+        line-ups the competition's ledger holds, the stored club squad. The cups have no players.json: 54 of their 54
+        goals came without a player id (12-19)."""
         if cid not in self._squads:
             by = {}
             for pid, r in ((self.store.get_json(f"comp/{cid}/players.json") or {}).get("players") or {}).items():
                 if r.get("team") and r.get("name"):
-                    by.setdefault(r["team"], []).append((int(pid), r["name"]))
+                    by.setdefault(r["team"], {})[int(pid)] = r["name"]
+            for e in self.ledger(cid)["matches"].values():
+                for pid, r in (e.get("players") or {}).items():
+                    if str(pid).isdigit() and r and r[0] and len(r) > 2 and r[2]:
+                        by.setdefault(r[2], {}).setdefault(int(pid), r[0])
             self._squads[cid] = by
-        return {side: self._squads[cid].get((f.get(side) or {}).get("id")) or [] for side in ("home", "away")}
+        out = {}
+        for side in ("home", "away"):
+            tid = (f.get(side) or {}).get("id")
+            names = dict(self._squads[cid].get(tid) or {})
+            for g in self.aux("squads").get(str(tid)) or []:
+                for pl in g.get("players") or []:
+                    if pl.get("id") and pl.get("name"):
+                        names.setdefault(int(pl["id"]), pl["name"])
+            out[side] = list(names.items())
+        return out
 
     def detail_365(self, mid, why):
         """The match detail from 365Scores (sources/s365detail.py) while FotMob refuses: events, line-ups and statistics
@@ -1316,13 +1331,22 @@ class Poller:
         via365 = self.s365_games() if self.fm_down() else None      # FotMob out: only what 365Scores can answer for
         if via365 is not None and not via365:
             return 0
+        # details written before the squads came from the ledger too (12-19) have goals with no player id: one more look each
+        redo = self.st.setdefault("s365_redo", {})
+        for k in [k for k in redo if via365 is None or k not in via365]:
+            del redo[k]
         for cid in order:
             fx = self.fixture_cache.get(cid)
             if fx is None:
                 fx = self.fixture_cache[cid] = (self.store.get_json(f"comp/{cid}/fixtures.json") or {}).get("matches") or []
             have = self.ledger(cid)["matches"]
             for m in sorted(fx, key=lambda m: m.get("kickoff_utc") or "", reverse=True):
-                if m.get("id") and m["status"] == S.FINISHED and (have.get(str(m["id"])) or {}).get("v", 1) < SEASON.LEDGER_VERSION:
+                if not (m.get("id") and m["status"] == S.FINISHED):
+                    continue
+                e = have.get(str(m["id"])) or {}
+                again = bool(via365 and str(m["id"]) in via365 and str(m["id"]) not in redo
+                             and any(g.get("player") is None for g in e.get("goals") or []))
+                if e.get("v", 1) < SEASON.LEDGER_VERSION or again:
                     b = bad.get(str(m["id"])) or {}
                     if via365:
                         if str(m["id"]) not in via365:
@@ -1333,6 +1357,8 @@ class Poller:
                         continue
                     if n >= limit or not self.has_time(5):
                         return n
+                    if again:
+                        redo[str(m["id"])] = iso(self.now())
                     if self.fetch_detail(m["id"], "backfill") is None and str(m["id"]) not in gone:
                         bad[str(m["id"])] = {"n": b.get("n", 0) + 1, "at": iso(self.now()), **({"src": B365.NAME} if via365 else {})}
                     else:
