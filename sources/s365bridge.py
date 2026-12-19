@@ -131,9 +131,12 @@ def status_block(g):
 
 
 class Bridge:
-    def __init__(self, comp_map, team_map, learned, fixtures):
+    def __init__(self, comp_map, team_map, learned, fixtures, games=None, games_since=None):
         """comp_map {FotMob competition id: 365Scores id}; team_map {FotMob team id: 365Scores team id} (fmmap.json);
-        learned {str(365Scores team id): FotMob team id}, filled in here; fixtures(cid) -> the stored fixtures."""
+        learned {str(365Scores team id): FotMob team id}, filled in here; fixtures(cid) -> the stored fixtures;
+        games {str(FotMob match id): [365Scores game id, kickoff, competition]}, filled in by every tie of a match that kicks off
+        after games_since (the match detail asks 365Scores by it: sources/s365detail.py)."""
+        self.games, self.games_since = games, games_since or ""
         self.comp365 = {int(k): int(v) for k, v in comp_map.items()}
         self.comp_fm = {v: k for k, v in self.comp365.items()}
         self.t = {int(v): int(k) for k, v in (team_map or {}).items()}
@@ -207,6 +210,12 @@ class Bridge:
                 self._learn((g.get("homeCompetitor") or {}).get("id"), f["home"]["id"])
                 self._learn((g.get("awayCompetitor") or {}).get("id"), f["away"]["id"])
                 out.append((g, f))
+        if self.games is not None:
+            for g, f in out:
+                if f.get("id") and g.get("id"):
+                    row = [g["id"], iso(parse_utc(g.get("startTime"))) or f.get("kickoff_utc"), cid]
+                    if (row[1] or "") >= self.games_since and self.games.get(str(f["id"])) != row:
+                        self.games[str(f["id"])] = row
         return out
 
     # ---------- the day ----------

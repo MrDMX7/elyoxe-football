@@ -36,6 +36,7 @@ from compute.venues import Venues  # noqa: E402
 from sources import schema as S  # noqa: E402
 from sources import s365 as S365  # noqa: E402
 from sources import s365bridge as B365  # noqa: E402
+from sources import s365detail as D365  # noqa: E402
 from sources.fotmob import FotMob  # noqa: E402
 from sources.http import Http, FetchError  # noqa: E402
 from sources.uaepl import UaePL  # noqa: E402
@@ -54,6 +55,7 @@ CONVERT_ERRORS = (FetchError, S.Invalid, KeyError, TypeError, ValueError, IndexE
 
 
 GONE_DAYS = 30        # a match FotMob has no data for is asked again after this long
+GAMES_365_DAYS = 45   # how far back the match → 365Scores game map reaches (state/s365_games.json)
 
 
 def _age_min(ts, now):
@@ -154,6 +156,7 @@ class Poller:
                 self.aux(k).update(self.st.pop(k))
         self.fixture_cache = {}
         self._bridge = None
+        self._pruned, self._squads = set(), {}
 
     def aux(self, name):
         """A side state file (state/<name>.json) loaded only by the chores that need it, saved if changed."""
@@ -325,8 +328,79 @@ class Poller:
             if _FMMAP["map"] is None or _age_min(_FMMAP["at"], self.now()) >= 1440:
                 _FMMAP.update(at=iso(self.now()), map=(self.store.get_json("s365/fmmap.json") or {}).get("map") or {})
             self._bridge = B365.Bridge({k: v for k, v in B365.SITE_COMPS.items() if k in self.comp_ids}, _FMMAP["map"],
-                                       self.aux("s365_teams"), self.fixtures)
+                                       self.aux("s365_teams"), self.fixtures, self.s365_games(),
+                                       iso(self.now() - timedelta(days=GAMES_365_DAYS)))
         return self._bridge
+
+    def s365_games(self):
+        """state/s365_games.json {FotMob match id: [365Scores game id, kickoff, competition]}: every tie the bridge makes."""
+        games = self.aux("s365_games")
+        if "s365_games" not in self._pruned:
+            self._pruned.add("s365_games")
+            for k in [k for k, v in games.items() if (parse_utc(v[1]) or self.now()) < self.now() - timedelta(days=GAMES_365_DAYS)]:
+                del games[k]
+        return games
+
+    def squads_365(self, cid, f):
+        """{"home"|"away": [(FotMob player id, Latin name)]} for a fixture, from comp/<id>/players.json (one read a run)."""
+        if cid not in self._squads:
+            by = {}
+            for pid, r in ((self.store.get_json(f"comp/{cid}/players.json") or {}).get("players") or {}).items():
+                if r.get("team") and r.get("name"):
+                    by.setdefault(r["team"], []).append((int(pid), r["name"]))
+            self._squads[cid] = by
+        return {side: self._squads[cid].get((f.get(side) or {}).get("id")) or [] for side in ("home", "away")}
+
+    def detail_365(self, mid, why):
+        """The match detail from 365Scores (sources/s365detail.py) while FotMob refuses: events, line-ups and statistics
+        under the fixture's ids, plus what only an earlier copy of the file holds (head-to-head, highlights, periods).
+        None when the game is not tied to this match, or the file already holds FotMob's finished record (the fuller one)."""
+        row = self.s365_games().get(str(mid))
+        if not row:
+            return None
+        gid, _, cid = row
+        f = next((f for f in self.fixtures(cid) if f.get("id") == mid), None)
+        if not f:
+            return None
+        prev = self.store.get_json(f"match/{mid}.json") or {}
+        if prev.get("status") == S.FINISHED and prev.get("events") and prev.get("source") != B365.NAME and not prev.get("minimal"):
+            return None
+        try:
+            game = D365.fetch_game(HTTP365, gid)
+            stats = None
+            if (game.get("game") or {}).get("hasStats"):
+                try:
+                    stats = D365.fetch_game_stats(HTTP365, gid)
+                except FetchError:
+                    stats = None             # the events and the line-ups are worth the file without them
+            d = D365.detail(game, stats, f, self.squads_365(cid, f))
+            S.validate_detail(d)
+        except CONVERT_ERRORS as e:
+            self.store.fail(f"match:{why}", f"{mid}: 365Scores: {e}")
+            return None
+        if not d["stats"] and prev.get("source") == B365.NAME and prev.get("stats"):
+            d["stats"], d["xg"] = prev["stats"], prev.get("xg")
+        for k in ("highlights", "venue", "weather_source", "referee", "attendance", "group_id"):
+            if d.get(k) is None and prev.get(k) is not None:
+                d[k] = prev[k]
+        d["h2h"] = prev.get("h2h") or self.h2h_of(d)
+        d["periods"] = dict(prev.get("periods") or self.st.get("periods", {}).get(str(mid)) or {})
+        if d["status"] == S.FINISHED and not d["periods"].get("gameEnded") and (why == "final" or prev.get("status") in S.LIVE_STATUSES):
+            d["periods"]["gameEnded"] = iso(self.now())      # 365Scores gives no whistle time: the pass that saw it end
+        return d
+
+    def h2h_of(self, m):
+        """The match file's head-to-head block from h2h/<a>-<b>.json, or None."""
+        hid, aid = (m.get("home") or {}).get("id"), (m.get("away") or {}).get("id")
+        if not hid or not aid:
+            return None
+        a, b = sorted((hid, aid))
+        pair = self.store.get_json(f"h2h/{a}-{b}.json")
+        if not pair or not pair.get("matches"):
+            return None
+        w = pair.get("wins") or {}
+        return {"summary": {"home_wins": w.get(str(hid), 0), "draws": w.get("draws", 0), "away_wins": w.get(str(aid), 0)},
+                "matches": pair["matches"]}
 
     def fm_down(self):
         return bool(self.st.get("fm_down"))
@@ -601,8 +675,28 @@ class Poller:
             self.store.fail("all:" + ("today" if ymd == uae_date(self.now()) else "other"), e)
 
     def fetch_detail(self, mid, why):
-        if self.fm_down():           # no request, no failing step: day_list() notices when FotMob answers again
-            return None
+        raw = None
+        if self.fm_down():           # no FotMob request, no failing step: day_list() notices when it answers again
+            d = self.detail_365(mid, why)
+            if d is None:
+                return None
+        else:
+            d = self.detail_fotmob(mid, why)
+            if d is None:
+                return None
+            d, raw = d
+        mid = d["id"]
+        if raw is not None:
+            try:
+                self.goal_how(d, raw)
+            except Exception as e:               # a ticker problem must never cost the match file
+                self.store.fail("ticker", f"{mid}: {type(e).__name__}: {e}")
+        self.st.setdefault("detail_at", {})[str(mid)] = iso(self.now())
+        if raw is not None and d.get("venue"):
+            self.st.setdefault("venue_fm", {})[str(mid)] = {k: d["venue"].get(k) for k in ("name", "city", "lat", "lon")}
+        return self.publish_detail(d, why)
+
+    def detail_fotmob(self, mid, why):
         try:
             raw = self.fm.match_raw(mid)
             if isinstance(raw, dict) and raw.get("error") and not raw.get("general") and not raw.get("header"):
@@ -617,14 +711,10 @@ class Poller:
         except CONVERT_ERRORS as e:
             self.store.fail(f"match:{why}", f"{mid}: {e}")
             return None
+        return d, raw
+
+    def publish_detail(self, d, why):
         mid = d["id"]
-        try:
-            self.goal_how(d, raw)
-        except Exception as e:               # a ticker problem must never cost the match file
-            self.store.fail("ticker", f"{mid}: {type(e).__name__}: {e}")
-        self.st.setdefault("detail_at", {})[str(mid)] = iso(self.now())
-        if d.get("venue"):
-            self.st.setdefault("venue_fm", {})[str(mid)] = {k: d["venue"].get(k) for k in ("name", "city", "lat", "lon")}
         if d.get("periods"):
             self.st.setdefault("periods", {})[str(mid)] = d["periods"]
         full = self.enrich(d, full=True)
@@ -750,6 +840,8 @@ class Poller:
             return
         if mid in rp:
             return
+        if why == "backfill" and not (d.get("periods") or {}).get("gameEnded"):
+            return                          # 365Scores gives no whistle time: an old match is not one that just ended
         ended = ((d.get("periods") or {}).get("gameEnded")) or iso(self.now())
         if _age_min(ended, self.now()) <= 6 * 60:          # only matches that just ended, not the backfill
             rp[mid] = {"ft": ended, "done": [] if want else [x for x in REPOLL_MINUTES if x not in LATE_REPOLL], "kind": "thin" if want else "late"}

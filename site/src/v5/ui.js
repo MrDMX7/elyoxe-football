@@ -361,7 +361,9 @@
   U.lineups = function (md) {
     var L0 = md.lineups; if (!L0 || !L0.home || !(L0.home.starters || []).length) return '<div class="card">' + U.empty(md.status === "scheduled" ? "التشكيلة تنزل قبل المباراة بساعة تقريباً." : md.archive ? "ما عندنا تشكيلة هالمباراة في الأرشيف." : "ما نزلت التشكيلة لهالمباراة.") + "</div>";
     var c = U.pair(md.home.id, md.away.id), evs = md.events || [];
-    var badges = function (p) { var b = ""; evs.forEach(function (e) { if (e.player && e.player.id === p.id) { if (/^(goal|penalty_goal)$/.test(e.type)) b += I("ball", "", 1.6); else if (e.type === "yellow") b += '<i class="cardic"></i>'; else if (e.type === "red" || e.type === "second_yellow") b += '<i class="cardic r"></i>'; } if (e.type === "sub" && e.player_out && e.player_out.id === p.id) b += I("sub", "", 2.2); }); return b ? '<span class="bdg">' + b + "</span>" : ""; };
+    // 365Scores' players we could not tie to ours carry no id, only s365: two of them are never «the same player» by null === null
+    var same = function (a, p) { return !!a && (p.id != null ? a.id === p.id : p.s365 != null && a.s365 === p.s365); };
+    var badges = function (p) { var b = ""; evs.forEach(function (e) { if (same(e.player, p)) { if (/^(goal|penalty_goal)$/.test(e.type)) b += I("ball", "", 1.6); else if (e.type === "yellow") b += '<i class="cardic"></i>'; else if (e.type === "red" || e.type === "second_yellow") b += '<i class="cardic r"></i>'; } if (e.type === "sub" && same(e.player_out, p)) b += I("sub", "", 2.2); }); return b ? '<span class="bdg">' + b + "</span>" : ""; };
     // one word on the pitch, as broadcasters print it: the family name («الحوسني»), two words when the last is short («عبد الله»)
     var surname = function (p) { var n = U.pnameT(p).trim(), w = n.split(/\s+/); if (w.length < 2) return n; var last = w[w.length - 1]; return last.length <= 3 || /^(الله|الدين|الرحمن)$/.test(last) ? w.slice(-2).join(" ") : last; };
     var dot = function (p, side) { var xy = p.xy; if (!xy) return ""; var x = side === "home" ? xy.x : 1 - xy.x, y = side === "home" ? 100 - xy.y * 47 - 2 : xy.y * 47 + 2, col = c[side === "home" ? 0 : 1];
@@ -371,7 +373,7 @@
     if (L0.type === "lastStarting11") pitch = '<p class="note">التشكيلة الرسمية ما نزلت. هذي آخر تشكيلة لعب فيها الفريقين.</p><div class="mt">' + pitch + "</div>";
     var list = function (side) { var S = L0[side] || {}, subs = (S.subs || []), un = (S.unavailable || []), co = S.coach;
       var prow = function (p, x) { return '<a class="row" href="' + L("p", p.id) + '"><span class="rt">' + '<span class="num muted">' + esc(p.number != null ? p.number : "") + "</span> " + U.pname(p) + (x ? "<small>" + x + "</small>" : "") + "</span>" + (p.rating ? '<span class="chip num ' + rclass(p.rating) + '" style="color:#fff">' + Number(p.rating).toFixed(1) + "</span>" : "") + CHEV + "</a>"; };
-      var cameIn = function (p) { var e = evs.filter(function (e) { return e.type === "sub" && e.player && e.player.id === p.id; })[0]; return e ? "دخل الدقيقة " + '<bdi dir="ltr">' + esc(evMin(e)) + "'</bdi>" : ""; };
+      var cameIn = function (p) { var e = evs.filter(function (e) { return e.type === "sub" && same(e.player, p); })[0]; return e ? "دخل الدقيقة " + '<bdi dir="ltr">' + esc(evMin(e)) + "'</bdi>" : ""; };
       return (co && co.name ? U.grp("المدرب", '<div class="row"><span class="rt">' + (cfg.pn[co.id] ? esc(cfg.pn[co.id]) : '<span class="lat">' + esc(co.name) + "</span>") + "</span></div>") : "") +
         (subs.length ? U.grp("البدلاء", subs.map(function (p) { return prow(p, cameIn(p)); }).join("")) : "") +
         (un.length ? U.grp("الغايبين", un.map(function (p) { return '<a class="row" href="' + L("p", p.id) + '"><span class="rt">' + U.pname(p) + "<small>" + (p.type === "suspension" ? "موقوف" : "مصاب") + (p.expected_return && !/unknown/i.test(p.expected_return) ? " · يرجع " + esc(p.expected_return) : "") + "</small></span>" + CHEV + "</a>"; }).join("")) : ""); };

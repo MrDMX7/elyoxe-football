@@ -107,7 +107,7 @@ def test_map_from_profiles():
 
 def test_poller_plans_prematch_details():
     import inspect, poller
-    src = inspect.getsource(poller.Poller.fetch_detail)
+    src = inspect.getsource(poller.Poller.publish_detail)
     assert 'why == "prematch"' in src and "PUSH.plan" in src
 
 

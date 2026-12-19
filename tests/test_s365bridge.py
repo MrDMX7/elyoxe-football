@@ -9,6 +9,7 @@ import pytest
 
 from sources import schema as S
 from sources import s365bridge as B
+from sources import s365detail as D
 from sources.http import FetchError
 
 NOW = datetime(2026, 12, 19, 9, 0, tzinfo=timezone.utc)
@@ -171,7 +172,8 @@ def test_poller_day_comes_from_365_when_fotmob_refuses(tmp_path, cap, monkeypatc
     assert p.fm_down() and p.store.health["fotmob:day"]["ok"] is False and p.store.health["s365:all"]["ok"]
     page = p.store.get_json("match/5795567.json")
     assert page["minimal"] and page["events"] == [] and page["home"]["id"] == 9937
-    assert p.fetch_detail(5795567, "test") is None                        # no request while FotMob is out
+    assert p.fetch_detail(1, "test") is None                              # not tied: no request while FotMob is out
+    assert p.aux("s365_games")["5795567"] == [4741949, "2026-12-19T12:30:00Z", 47]
 
     # the same minute again: FotMob is not asked (the probe is not due), nothing is rewritten
     stamp = page["generated"]
@@ -282,3 +284,141 @@ def test_no_back_mail_while_the_site_runs_from_365(tmp_path, cap, monkeypatch):
     monkeypatch.setattr(p, "_alert", lambda *a, **k: sent.append(a))
     p.source_watch()
     assert not sent and p.st["source_watch"]["first_bad_at"] == "2026-12-01T09:06:00Z" and not p.store.health["source:fotmob"]["ok"]
+
+
+# ---------------------------------------------------------------- the match detail (sources/s365detail.py)
+# Capture: 365Scores' game 4741956 (Hull City 2–0 Tottenham, 2026-12-14: an own goal, a penalty, 10 substitutions),
+# its statistics, our fixture 5795560 and the two squads of comp/47/players.json.
+@pytest.fixture
+def gcap(fx):
+    return fx("s365_game_4741956.json")
+
+
+def _squads(gcap):
+    f, by = gcap["fixture"], {}
+    for pid, r in gcap["players"].items():
+        by.setdefault(r["team"], []).append((int(pid), r["name"]))
+    return {side: by.get(f[side]["id"]) or [] for side in ("home", "away")}
+
+
+def test_detail_events_are_ours(gcap):
+    d = D.detail(copy.deepcopy(gcap["game"]), gcap["stats"], gcap["fixture"], _squads(gcap))
+    S.validate_detail(d)
+    assert (d["id"], d["source"], d["s365"], d["status"]) == (5795560, B.NAME, 4741956, S.FINISHED)
+    assert d["score"] == {"home": 2, "away": 0} and d["halftime_score"] == {"home": 2, "away": 0}
+    ev = d["events"]
+    assert [e["type"] for e in ev].count("sub") == 10 and len({e["event_id"] for e in ev}) == len(ev)
+    og, pen = ev[0], next(e for e in ev if e["type"] == "penalty_goal")
+    # the own goal counts for Hull (the side it is credited to), by Tottenham's goalkeeper, under our player id
+    assert (og["type"], og["minute"], og["team"], og["team_id"], og["score"]) == ("own_goal", 10, "home", 8667, {"home": 1, "away": 0})
+    assert og["player"]["id"] == 1341475 and og["player"]["name_ar"]
+    assert (pen["minute"], pen["team"], pen["player"]["id"], pen["score"]) == (21, "home", 509151, {"home": 2, "away": 0})
+    sub = next(e for e in ev if e["type"] == "sub")
+    assert (sub["minute"], sub["team"], sub["player"]["id"], sub["player_out"]["id"]) == (46, "away", 785411, 683402)
+    late = ev[-1]
+    assert (late["type"], late["minute"], late["added"]) == ("yellow", 90, 7)
+
+
+def test_detail_lineups_stats_and_the_rest(gcap):
+    d = D.detail(copy.deepcopy(gcap["game"]), gcap["stats"], gcap["fixture"], _squads(gcap))
+    L = d["lineups"]
+    assert L["type"] == "lineup" and (L["home"]["formation"], L["away"]["formation"]) == ("5-3-2", "4-2-3-1")
+    for side, tid in (("home", 8667), ("away", 8586)):
+        assert len(L[side]["starters"]) == 11 and L[side]["team_id"] == tid and L[side]["coach"]["name"]
+        assert all(p["xy"] and 0 <= p["xy"]["x"] <= 1 and 0 <= p["xy"]["y"] <= 1 for p in L[side]["starters"])
+    gk = L["home"]["starters"][0]
+    assert (gk["id"], gk["role"], gk["number"], gk["rating"], gk["xy"]) == (1072068, "GK", 19, 8.0, {"x": 0.5, "y": 0.1})
+    came = next(p for p in L["away"]["subs"] if p["id"] == 785411)
+    left = next(p for p in L["away"]["starters"] if p["id"] == 683402)
+    assert came["minutes_on"] == 46 and left["minutes_off"] == 46
+    top = {i["key"]: (i["home"], i["away"]) for i in d["stats"][0]["items"]}
+    assert d["stats"][0]["key"] == "top_stats" and top["BallPossesion"] == (20, 80) and top["total_shots"] == (11, 21)
+    assert top["accurate_passes"][0] == "98 (57%)" and d["xg"] == {"home": 1.37, "away": 1.63}
+    assert d["referee"]["name"] == "Tony Harrington" and d["attendance"] == 24466
+    # without the statistics call the file still stands
+    bare = D.detail(copy.deepcopy(gcap["game"]), None, gcap["fixture"], None)
+    S.validate_detail(bare)
+    assert bare["stats"] == [] and bare["xg"] is None and len(bare["events"]) == len(d["events"])
+    assert bare["events"][0]["player"]["id"] is None and bare["events"][0]["player"]["s365"] == 67877824
+
+
+def test_lineups_wait_for_the_confirmed_eleven(gcap):
+    g = copy.deepcopy(gcap["game"])
+    g["game"].update(statusGroup=2, statusText="لم تبدأ", gameTimeDisplay="", events=[])
+    for s in ("homeCompetitor", "awayCompetitor"):
+        g["game"][s]["score"] = -1.0
+        g["game"][s]["lineups"]["status"] = "محتمل"
+    f = {**gcap["fixture"], "status": S.SCHEDULED, "score": None}
+    d = D.detail(g, None, f, _squads(gcap))
+    S.validate_detail(d)
+    assert d["status"] == S.SCHEDULED and d["lineups"] is None and d["events"] == []
+
+
+def _poller_match(tmp_path, cap, gcap, monkeypatch, asked):
+    p = _poller(tmp_path, cap, monkeypatch)
+    p.st["fm_down"] = {"since": "2026-12-01T09:06:00Z"}
+    p.store.put_json("comp/47/players.json", {"comp": 47, "players": gcap["players"]}, cache="warm")
+    p.aux("s365_games")["5795560"] = [4741956, "2026-12-14T20:00:00Z", 47]
+    p.fm.match_raw = lambda mid: 1 / 0                                   # never asked while FotMob is out
+    monkeypatch.setattr(D, "fetch_game", lambda http, gid: asked.append(gid) or copy.deepcopy(gcap["game"]))
+    monkeypatch.setattr(D, "fetch_game_stats", lambda http, gid: copy.deepcopy(gcap["stats"]))
+    return p
+
+
+def test_poller_match_detail_comes_from_365(tmp_path, cap, gcap, monkeypatch):
+    asked = []
+    p = _poller_match(tmp_path, cap, gcap, monkeypatch, asked)
+    d = p.fetch_detail(5795560, "backfill")
+    assert asked == [4741956] and d["status"] == S.FINISHED
+    page = p.store.get_json("match/5795560.json")
+    assert page["source"] == B.NAME and not page.get("minimal") and len(page["events"]) == 19
+    assert page["lineups"]["home"]["starters"][0]["id"] == 1072068 and page["stats"] and page["coverage_events"]["subs"]
+    assert p.store.health["match:backfill"]["ok"] and "5795560" not in p.st.get("repoll", {})
+    row = p.ledger(47)["matches"]["5795560"]                              # the season's tables count it
+    assert row["score"] == {"home": 2, "away": 0}
+
+    # a file that already holds FotMob's finished record is the fuller one: left alone
+    page.update(source="fotmob")
+    p.store.put_json("match/5795560.json", page, cache="static")
+    assert p.fetch_detail(5795560, "backfill") is None and asked == [4741956]
+
+
+def test_poller_match_detail_survives_the_statistics_failing(tmp_path, cap, gcap, monkeypatch):
+    p = _poller_match(tmp_path, cap, gcap, monkeypatch, [])
+
+    def no_stats(http, gid):
+        raise FetchError("https://webws.365scores.com/web/game/stats/", "HTTP 500", 500)
+    monkeypatch.setattr(D, "fetch_game_stats", no_stats)
+    assert p.fetch_detail(5795560, "backfill")["id"] == 5795560
+    page = p.store.get_json("match/5795560.json")
+    assert page["stats"] == [] and len(page["events"]) == 19
+
+    def no_game(http, gid):
+        raise FetchError("https://webws.365scores.com/web/game/", "HTTP 500", 500)
+    monkeypatch.setattr(D, "fetch_game", no_game)
+    assert p.fetch_detail(5795560, "final") is None and p.store.health["match:final"]["ok"] is False
+    assert len(p.store.get_json("match/5795560.json")["events"]) == 19     # the page keeps what it had
+
+
+def test_poller_live_detail_stamps_events_and_the_whistle(tmp_path, cap, gcap, monkeypatch):
+    from datetime import timedelta
+    p = _poller_match(tmp_path, cap, gcap, monkeypatch, [])
+    live = copy.deepcopy(gcap["game"])
+    live["game"].update(statusGroup=3, statusText="الشوط الأول", gameTimeDisplay="25'", gameTime=25.0)
+    live["game"]["events"] = [e for e in live["game"]["events"] if e["gameTime"] <= 25]
+    live["game"]["stages"] = [s for s in live["game"]["stages"] if s["id"] == 1]
+    monkeypatch.setattr(D, "fetch_game", lambda http, gid: copy.deepcopy(live))
+    d = p.fetch_detail(5795560, "live")
+    assert d["status"] in S.LIVE_STATUSES and d["halftime_score"] is None
+    page = p.store.get_json("match/5795560.json")
+    assert len(page["events"]) == 4 and all(e["first_seen"] == "2026-12-19T09:00:00Z" for e in page["events"])
+    assert "push" not in p.store.health and "5795560" not in p.ledger(47)["matches"]
+
+    later = NOW + timedelta(minutes=80)
+    p.now_fn = lambda: later
+    monkeypatch.setattr(D, "fetch_game", lambda http, gid: copy.deepcopy(gcap["game"]))
+    p.fetch_detail(5795560, "final")
+    page = p.store.get_json("match/5795560.json")
+    assert page["status"] == S.FINISHED and page["periods"]["gameEnded"] == "2026-12-19T10:20:00Z"
+    assert page["events"][0]["first_seen"] == "2026-12-19T09:00:00Z" and page["events"][-1]["first_seen"] == "2026-12-19T10:20:00Z"
+    assert "push" not in p.store.health and "5795560" in p.ledger(47)["matches"] and "5795560" in p.st["repoll"]
