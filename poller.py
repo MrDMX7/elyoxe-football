@@ -431,9 +431,51 @@ class Poller:
             self.summary_match_files([f for f in changed if f.get("id")])
         except Exception as e:
             self.store.fail("match:summary", f"{cid}: {type(e).__name__}: {e}")
+        leaders = None
+        if not live_now:
+            try:
+                leaders = self.leaders_from_365(cid, c365, prev.get("season"), st or prev_st)
+            except CONVERT_ERRORS as e:
+                self.store.fail(f"comp:{cid}:365-leaders", e)
         return {"competition": {"season": prev.get("season"), "name": meta.get("name"), "country": meta.get("country"),
                                 "next_round": str(min(open_rounds)) if open_rounds else prev.get("next_round")},
-                "matches": fx, "standings": st or prev_st, "table_kept": st is None, "teams": [], "n_changed": len(changed)}
+                "matches": fx, "standings": st or prev_st, "table_kept": st is None, "teams": [], "n_changed": len(changed),
+                "leaders": leaders}
+
+    LEADERS_365_MINUTES = 120
+
+    def leaders_from_365(self, cid, c365, season, standings):
+        """comp/<id>/stats.json from 365Scores' top 20 (goals, assists, both), every two hours. Player ids come from the
+        names the stored lists and comp/<id>/players.json already tie to each team. Skipped (None) when the answer has
+        no goals list, its leader has fewer goals than the stored one, or its top 20 is the stored top 20."""
+        seen = self.st.setdefault("s365_leaders_at", {})
+        if seen.get(str(cid)) and _age_min(seen[str(cid)], self.now()) < self.LEADERS_365_MINUTES:
+            return None
+        prev = self.store.get_json(f"comp/{cid}/stats.json") or {}
+        players, teams = {}, {}
+        for g in (standings or {}).get("groups") or []:
+            for r in g.get("rows") or []:
+                if (r.get("team") or {}).get("id"):
+                    teams[r["team"]["id"]] = r["team"]
+        for rows in (prev.get("lists") or {}).values():
+            for r in rows or []:
+                t, pl = r.get("team") or {}, r.get("player") or {}
+                if t.get("id"):
+                    teams.setdefault(t["id"], t)
+                    if pl.get("id") and pl.get("name"):
+                        players.setdefault(t["id"], {})[pl["id"]] = pl["name"]
+        for pid, r in ((self.store.get_json(f"comp/{cid}/players.json") or {}).get("players") or {}).items():
+            if r.get("team") and r.get("name"):
+                players.setdefault(r["team"], {}).setdefault(int(pid), r["name"])
+        raw = B365.fetch_stats(HTTP365, c365)
+        seen[str(cid)] = iso(self.now())
+        lists = self.bridge().leaders(raw, {t: list(v.items()) for t, v in players.items()}, teams.get)
+        new = [r["value"] for r in lists.get("goals") or []]
+        old = sorted([r.get("value") or 0 for r in (prev.get("lists") or {}).get("goals") or []], reverse=True)
+        if not new or (prev.get("season") == season and old and (new[0] < old[0] or new == old[:len(new)])):
+            return None          # nothing scored since the stored list (it is the fuller one), or an older season's list
+        self.store.ok(f"comp:{cid}:365-leaders")
+        return {"comp": cid, "season": season, "lists": lists, "source": B365.NAME, "top": 20}
 
     def write_live(self, today):
         now = self.now()
@@ -1713,6 +1755,12 @@ class Poller:
         good = any(v["ok"] for v in mine.values()) or (not mine and fm_ok > 0 and not fm_bad)
         bad = not good and (any(not v["ok"] for v in mine.values()) or fm_bad > 0)
         limit = self.cfg.get("source_alert_minutes", 15)
+        if self.fm_down():           # running from 365Scores: files are fresh but FotMob is still out, so no «back» mail
+            w["first_bad_at"] = w.get("first_bad_at") or self.st["fm_down"].get("since") or iso(now)
+            w["alerted_at"] = w.get("alerted_at") or iso(now)
+            w["last_error"] = w.get("last_error") or "FotMob refuses every request"
+            self.store.fail("source:fotmob", f"refusing since {w['first_bad_at']}; the site runs from 365Scores")
+            return
         if bad:
             err = next((f"{k}: {v['error']}" for k, v in mine.items() if not v["ok"]), f"{fm_bad} FotMob requests failed")
             w["last_error"] = err[:300]

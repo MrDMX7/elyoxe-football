@@ -164,7 +164,7 @@
     var l = stats && stats.lists && stats.lists[key]; if (!l || !l.length) return '<p class="empty">للحين ما في أرقام.</p>';
     // W2.7: players level on the value share a rank, fewer minutes first
     l = l.slice().sort(function(a, b){ return (b.value - a.value) || ((a.minutes || 1e9) - (b.minutes || 1e9)); }); var rk = 0, last = null; l.forEach(function(p, i){ if (p.value !== last){ rk = i + 1; last = p.value; } p._rk = rk; });
-    return '<ol class="lead">' + l.slice(0, n || 20).map(function(p){ return '<li><span class="num muted">' + p._rk + '</span><span class="who">' + R.logo(p.team, "sm") + (p.player.id ? '<a class="lat" href="/p/' + p.player.id + '/">' + esc(p.player.name) + "</a>" : '<span class="lat">' + esc(p.player.name) + "</span>") + ' <span class="muted small">' + R.tname(p.team) + "</span></span><b>" + p.value + "</b></li>"; }).join("") + "</ol>";
+    return '<ol class="lead">' + l.slice(0, n || 20).map(function(p){ return '<li><span class="num muted">' + p._rk + '</span><span class="who">' + R.logo(p.team, "sm") + (p.player.id ? '<a class="lat" href="/p/' + p.player.id + '/">' + esc(p.player.name) + "</a>" : (p.player.name_ar ? "<span>" + esc(p.player.name_ar) + "</span>" : '<span class="lat">' + esc(p.player.name) + "</span>")) + ' <span class="muted small">' + R.tname(p.team) + "</span></span><b>" + p.value + "</b></li>"; }).join("") + "</ol>";
   };
   // fixtures by round; opens on the next unplayed round
   R.rounds = function(fx){

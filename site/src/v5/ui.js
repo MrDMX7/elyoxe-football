@@ -126,8 +126,8 @@
   // ------------------------------------------------------------------ names, crests, colours
   U.tname = function (t) { if (!t) return ""; var ar = t.name_ar || cfg.tn[t.id]; return ar ? esc(ar) : '<span class="lat">' + esc(t.name || "") + "</span>"; };
   U.tnameT = function (t) { return t ? (t.name_ar || cfg.tn[t.id] || t.name || "") : ""; };
-  U.pname = function (p) { if (!p) return ""; var ar = (p.id != null && cfg.pn[p.id]) || (/[؀-ۿ]/.test(p.name || "") && p.name); return ar ? esc(ar) : '<span class="lat">' + esc(p.name || "") + "</span>"; };
-  U.pnameT = function (p) { return p ? ((p.id != null && cfg.pn[p.id]) || p.name || "") : ""; };
+  U.pname = function (p) { if (!p) return ""; var ar = (p.id != null && cfg.pn[p.id]) || p.name_ar || (/[؀-ۿ]/.test(p.name || "") && p.name); return ar ? esc(ar) : '<span class="lat">' + esc(p.name || "") + "</span>"; };
+  U.pnameT = function (p) { return p ? ((p.id != null && cfg.pn[p.id]) || p.name_ar || p.name || "") : ""; };
   U.crest = function (t, cls) { if (!t || !t.id || t.nocrest) return '<span class="cr ' + (cls || "") + '"></span>';
     if (t.logo) return '<img class="cr' + (cls ? " " + cls : "") + '" src="' + esc(t.logo) + '" alt="" width="24" height="24" loading="lazy" onerror="this.style.visibility=\'hidden\'">';   /* 365Scores' crests, as the encyclopedia shows them */
     var big = /\b(lg|xl)\b/.test(cls || ""); return '<img class="cr' + (cls ? " " + cls : "") + '" src="/logo/' + (big ? t.id + ".png" : "96/" + t.id + ".webp") + '" alt="" width="24" height="24"' + (big ? "" : ' loading="lazy"') + ' onerror="if(!this.dataset.f){this.dataset.f=1;this.src=\'/logo/' + t.id + '.png\'}else this.style.visibility=\'hidden\'">'; };
@@ -439,7 +439,7 @@
   };
   U.leaders = function (list, n, unit) {
     list = (list || []).slice(0, n || 10); if (!list.length) return U.empty("ما في أرقام للحين.");
-    return list.map(function (r) { return '<a class="ld" href="' + L("p", r.player.id) + '"><span class="rk">' + (r.rank || "") + '</span><span class="rt"><b>' + U.pname(r.player) + "</b><small>" + U.crest(r.team) + U.tname(r.team) + (r.matches ? ' · <span class="num">' + r.matches + "</span> مباراة" : "") + '</small></span><span class="v">' + esc(r.value) + "</span>" + CHEV + "</a>"; }).join("");
+    return list.map(function (r) { var tag = r.player.id ? "a" : "div"; return "<" + tag + ' class="ld"' + (r.player.id ? ' href="' + L("p", r.player.id) + '"' : "") + '><span class="rk">' + (r.rank || "") + '</span><span class="rt"><b>' + U.pname(r.player) + "</b><small>" + U.crest(r.team) + U.tname(r.team) + (r.matches ? ' · <span class="num">' + r.matches + "</span> مباراة" : "") + '</small></span><span class="v">' + esc(r.value) + "</span>" + (r.player.id ? CHEV : "") + "</" + tag + ">"; }).join("");
   };
   U.champs = function (rows, names, o) {   // [[season, teamId|name ...]] -> bars of the most titles + the full list
     o = o || {}; var cnt = {}, first = {};

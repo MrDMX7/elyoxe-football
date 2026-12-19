@@ -215,6 +215,7 @@ def test_poller_competition_comes_from_365(tmp_path, cap, monkeypatch):
     asked = []
     monkeypatch.setattr(B, "fetch_comp", lambda http, c365, a, b: asked.append(c365) or {"games": [g]})
     monkeypatch.setattr(B, "fetch_standings", lambda http, c365: {"standings": []})
+    monkeypatch.setattr(B, "fetch_stats", lambda http, c365: {})
     p.fm.league_raw = lambda *a, **k: 1 / 0                              # never asked while FotMob is out
     comp = next(c for c in p.comps if c["id"] == 47)
     p.refresh_comp(comp)
@@ -224,3 +225,60 @@ def test_poller_competition_comes_from_365(tmp_path, cap, monkeypatch):
     assert f["status"] == S.FINISHED and f["score"] == {"home": 2, "away": 1} and len(doc["matches"]) == len(cap["fixtures47"])
     assert p.store.get_json("match/5795567.json")["status"] == S.FINISHED
     assert p.store.health["comp:47:365"]["ok"]
+
+
+def test_match_player_wants_one_clear_name():
+    squad = [(1, "Erling Haaland"), (2, "Martin Ødegaard"), (3, "Pascal Groß"), (4, "Gabriel Jesus"), (5, "Gabriel Martinelli")]
+    assert B.match_player("erling-haaland", squad) == 1
+    assert B.match_player("martin-odegaard", squad) == 2                  # ø is no NFKD pair
+    assert B.match_player("pascal-gross", squad) == 3
+    assert B.match_player("haaland", squad) == 1                          # one name inside the other
+    assert B.match_player("gabriel", squad) is None                       # two players fit: nobody
+    assert B.match_player("someone-else", squad) is None and B.match_player("", squad) is None
+
+
+def _stats365(rows, table=1):
+    return {"competitors": [{"id": 110, "name": "مانشستر سيتي"}],
+            "stats": {"athletesStats": {"tables": [{"id": table, "rows": [
+                {"entity": {"id": 900 + i, "name": ar, "nameForURL": slug, "competitorId": 110}, "stats": [{"value": str(v)}]}
+                for i, (ar, slug, v) in enumerate(rows)]}]}}}
+
+
+def test_leaders_take_our_player_ids_and_keep_the_unknown_by_name(cap):
+    b = _bridge(cap, team_map={"8456": 110})
+    raw = _stats365([("إيرلينغ هالاند", "erling-haaland", 13), ("لاعب يديد", "new-player", 4), ("فيل فودين", "phil-foden", 4)])
+    lists = b.leaders(raw, {8456: [(737066, "Erling Haaland"), (815006, "Phil Foden")]}, {8456: {"id": 8456, "name": "Manchester City"}}.get)
+    g = lists["goals"]
+    assert [(r["rank"], r["player"]["id"], r["value"]) for r in g] == [(1, 737066, 13), (2, None, 4), (2, 815006, 4)]
+    assert g[0]["player"]["name"] == "Erling Haaland" and g[0]["team"] == {"id": 8456, "name": "Manchester City"}
+    assert g[1]["player"] == {"id": None, "name": "New Player", "name_ar": "لاعب يديد"}
+    assert b.leaders({"stats": []}, {}, {}.get) == {} and b.leaders({"stats": {"athletesStats": []}}, {}, {}.get) == {}
+
+
+def test_poller_scorers_come_from_365_only_when_they_moved(tmp_path, cap, monkeypatch):
+    p = _poller(tmp_path, cap, monkeypatch)
+    p.store.put_json("s365/fmmap.json", {"map": {**cap["fmmap"], "8456": 110}}, cache="warm")
+    old = {"comp": 47, "season": "2026/2027", "source": "fotmob", "lists": {"goals": [
+        {"rank": 1, "player": {"id": 737066, "name": "Erling Haaland"}, "team": {"id": 8456, "name": "Manchester City"}, "value": 12},
+        {"rank": 2, "player": {"id": 815006, "name": "Phil Foden"}, "team": {"id": 8456, "name": "Manchester City"}, "value": 4}]}}
+    p.store.put_json("comp/47/stats.json", old, cache="warm")
+    answer = [_stats365([("إيرلينغ هالاند", "erling-haaland", 12), ("فيل فودين", "phil-foden", 4)])]
+    monkeypatch.setattr(B, "fetch_stats", lambda http, c365: answer[0])
+    assert p.leaders_from_365(47, 7, "2026/2027", None) is None           # the same numbers: the stored list is the fuller one
+    assert p.leaders_from_365(47, 7, "2026/2027", None) is None           # and not asked again for two hours
+    p.st["s365_leaders_at"].clear()
+    answer[0] = _stats365([("إيرلينغ هالاند", "erling-haaland", 13), ("فيل فودين", "phil-foden", 4)])
+    doc = p.leaders_from_365(47, 7, "2026/2027", None)
+    assert doc["source"] == "365scores" and [(r["player"]["id"], r["value"]) for r in doc["lists"]["goals"]] == [(737066, 13), (815006, 4)]
+    p.st["s365_leaders_at"].clear()
+    answer[0] = _stats365([("إيرلينغ هالاند", "erling-haaland", 9)])
+    assert p.leaders_from_365(47, 7, "2026/2027", None) is None           # behind the stored leader: an older answer
+
+
+def test_no_back_mail_while_the_site_runs_from_365(tmp_path, cap, monkeypatch):
+    p = _poller(tmp_path, cap, monkeypatch)
+    p.st["fm_down"] = {"since": "2026-12-01T09:06:00Z"}
+    sent = []
+    monkeypatch.setattr(p, "_alert", lambda *a, **k: sent.append(a))
+    p.source_watch()
+    assert not sent and p.st["source_watch"]["first_bad_at"] == "2026-12-01T09:06:00Z" and not p.store.health["source:fotmob"]["ok"]

@@ -346,7 +346,7 @@ def careers(p, limit=25):
     for cid in leagues():
         stats = p.store.get_json(f"comp/{cid}/stats.json") or {}
         for k in ("goals", "assists"):
-            want += [(cid, e["player"]["id"]) for e in ((stats.get("lists") or {}).get(k) or [])[:30]]
+            want += [(cid, e["player"]["id"]) for e in ((stats.get("lists") or {}).get(k) or [])[:30] if e["player"].get("id")]
     ab = p.store.get_json("arabs/abroad.json") or {}
     want += [(None, x["id"]) for x in ab.get("players", [])]
     for cid in leagues():          # every regular (>= 900 league minutes) for the league-transition study (336)

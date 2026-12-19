@@ -18,8 +18,10 @@ proves is kept (`learned`, state/s365_teams.json).
   /web/games/allscores/?…&sports=1&startDate=dd/mm/yyyy&endDate=…&onlyMajorGames=false    every football game of a UAE day
   /web/games/?…&competitions=<ids>&startDate=…&endDate=…     a competition's games; a window over 31 days answers empty
   /web/standings/?…&competitions=<id>
+  /web/stats/?…&competitions=<id>             the top 20 of each list (goals, assists, goals + assists …)
 """
 import re
+import unicodedata
 from datetime import datetime
 
 from timeutil import parse_utc, iso
@@ -66,6 +68,37 @@ def fetch_comp(http, comp365, start, end):
 
 def fetch_standings(http, comp365):
     return http.get_json(f"{S365.BASE}/web/standings/?{S365.Q}&competitions={comp365}", headers=S365.HEADERS, min_ttl=60)
+
+
+def fetch_stats(http, comp365):
+    return http.get_json(f"{S365.BASE}/web/stats/?{S365.Q}&competitions={comp365}", headers=S365.HEADERS, min_ttl=600)
+
+
+LEADER_TABLES = {1: "goals", 3: "assists", 5: "goals_assists"}     # 365Scores' athlete table id -> our list
+
+
+_FOLD = str.maketrans({"ø": "o", "Ø": "O", "ß": "ss", "æ": "ae", "Æ": "Ae", "đ": "d", "Đ": "D", "ł": "l", "Ł": "L", "ı": "i", "ð": "d", "þ": "th"})
+
+
+def _tokens(name):
+    s = unicodedata.normalize("NFKD", str(name or "").translate(_FOLD)).encode("ascii", "ignore").decode()
+    return re.sub(r"[^a-z0-9]+", " ", s.lower()).split()
+
+
+def match_player(slug, cands):
+    """365Scores' Latin slug (erling-haaland, barry) against one team's players [(FotMob id, Latin name)] -> the id, or
+    None unless exactly one fits: the same words, then one name inside the other, then the same last word."""
+    st = _tokens(slug)
+    if not st:
+        return None
+    named = [(pid, _tokens(n)) for pid, n in cands]
+    for fits in (lambda ct: ct == st, lambda ct: ct and (set(st) <= set(ct) or set(ct) <= set(st)), lambda ct: ct and ct[-1] == st[-1]):
+        hit = {pid for pid, ct in named if fits(ct)}
+        if len(hit) == 1:
+            return hit.pop()
+        if hit:
+            return None
+    return None
 
 
 def _score(t):
@@ -248,6 +281,40 @@ class Bridge:
                 new.append(r)
             out["groups"].append(dict(g, rows=new))
         return out
+
+    def leaders(self, raw, players, team_ref):
+        """365Scores' scorer lists in the shape of comp/<id>/stats.json `lists`. players {FotMob team id: [(FotMob player
+        id, Latin name)]} gives a row the player id the site links by; a player it cannot place keeps id None, the name
+        from 365Scores' slug and `name_ar`. team_ref(FotMob team id) -> the team as the site stores it. Top 20 only."""
+        teams365 = {c.get("id"): c for c in (raw or {}).get("competitors") or []}
+        lists = {}
+        stats = (raw or {}).get("stats")
+        ath = (stats if isinstance(stats, dict) else {}).get("athletesStats")
+        for t in (ath if isinstance(ath, dict) else {}).get("tables") or []:
+            key = LEADER_TABLES.get(t.get("id"))
+            if not key:
+                continue
+            rows = []
+            for r in t.get("rows") or []:
+                e = r.get("entity") or {}
+                try:
+                    value = int(float(((r.get("stats") or [{}])[0]).get("value")))
+                except (TypeError, ValueError):
+                    continue
+                fm = self.team(e.get("competitorId"))
+                team = (team_ref(fm) if fm else None) or {"id": fm, "name": (teams365.get(e.get("competitorId")) or {}).get("name"),
+                                                          "name_ar": (teams365.get(e.get("competitorId")) or {}).get("name")}
+                slug = e.get("nameForURL") or ""
+                pid = match_player(slug, players.get(fm) or []) if fm else None
+                latin = next((n for i, n in players.get(fm) or [] if i == pid), None) or " ".join(w.capitalize() for w in slug.split("-"))
+                rows.append({"player": {"id": pid, "name": latin or e.get("name"), "name_ar": e.get("name")}, "team": team,
+                             "value": value, "matches": None, "minutes": None, "s365": e.get("id")})
+            rows.sort(key=lambda x: -x["value"])
+            for i, x in enumerate(rows):
+                x["rank"] = rows[i - 1]["rank"] if i and rows[i - 1]["value"] == x["value"] else i + 1
+            if rows:
+                lists[key] = [{"rank": x.pop("rank"), **x} for x in rows]
+        return lists
 
 
 def _key(f):
