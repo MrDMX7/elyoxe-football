@@ -422,3 +422,15 @@ def test_poller_live_detail_stamps_events_and_the_whistle(tmp_path, cap, gcap, m
     assert page["status"] == S.FINISHED and page["periods"]["gameEnded"] == "2026-12-19T10:20:00Z"
     assert page["events"][0]["first_seen"] == "2026-12-19T09:00:00Z" and page["events"][-1]["first_seen"] == "2026-12-19T10:20:00Z"
     assert "push" not in p.store.health and "5795560" in p.ledger(47)["matches"] and "5795560" in p.st["repoll"]
+
+
+def test_backfill_asks_365_only_for_the_matches_it_tied(tmp_path, cap, gcap, monkeypatch):
+    asked = []
+    p = _poller_match(tmp_path, cap, gcap, monkeypatch, asked)
+    fx = [dict(f, status=S.FINISHED, score={"home": 1, "away": 0}) if f["id"] in (5795560, 5795567) else f for f in cap["fixtures47"]]
+    p.store.put_json("comp/47/fixtures.json", {"comp": 47, "season": "2026/2027", "matches": fx}, cache="warm")
+    p.st["dormant"] = {"47": False}
+    # three failures counted while no source answered do not rest the match now that 365Scores has it
+    p.st["backfill_bad"] = {"5795560": {"n": 9, "at": "2026-12-19T08:00:00Z"}}
+    assert p.backfill(6) == 1 and asked == [4741956]                     # 5795567 is not tied: not asked, no slot
+    assert "5795560" in p.ledger(47)["matches"] and "5795560" not in p.st["backfill_bad"] and "5795567" not in p.st["backfill_bad"]

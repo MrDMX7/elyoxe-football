@@ -1313,6 +1313,9 @@ class Poller:
         # competitions in play first, then the dormant ones (seen at least once): their finished matches had no page at all
         # (audit 2026-09-30: 1,575 of 4,124 finished matches, the World Cup 2026 and the President's Cup among them)
         order = [c for c in order if dormant.get(str(c)) is False] + [c for c in order if dormant.get(str(c)) is True]
+        via365 = self.s365_games() if self.fm_down() else None      # FotMob out: only what 365Scores can answer for
+        if via365 is not None and not via365:
+            return 0
         for cid in order:
             fx = self.fixture_cache.get(cid)
             if fx is None:
@@ -1321,12 +1324,17 @@ class Poller:
             for m in sorted(fx, key=lambda m: m.get("kickoff_utc") or "", reverse=True):
                 if m.get("id") and m["status"] == S.FINISHED and (have.get(str(m["id"])) or {}).get("v", 1) < SEASON.LEDGER_VERSION:
                     b = bad.get(str(m["id"])) or {}
+                    if via365:
+                        if str(m["id"]) not in via365:
+                            continue                # 365Scores has not tied it: nothing to ask, and no slot spent on it
+                        if b.get("src") != B365.NAME:
+                            b = {}                  # the failures counted while no source answered are not this source's
                     if (b.get("n", 0) >= 3 and _age_min(b.get("at"), self.now()) < 1440) or str(m["id"]) in gone:
                         continue
                     if n >= limit or not self.has_time(5):
                         return n
                     if self.fetch_detail(m["id"], "backfill") is None and str(m["id"]) not in gone:
-                        bad[str(m["id"])] = {"n": b.get("n", 0) + 1, "at": iso(self.now())}
+                        bad[str(m["id"])] = {"n": b.get("n", 0) + 1, "at": iso(self.now()), **({"src": B365.NAME} if via365 else {})}
                     else:
                         bad.pop(str(m["id"]), None)
                     n += 1
